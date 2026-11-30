@@ -308,14 +308,23 @@
     function autoResizeTextarea(el) {
         if (!el) return;
         el.style.setProperty('overflow-y', 'hidden', 'important');
-        el.style.setProperty('height', 'auto', 'important');
+        el.style.setProperty('overflow-x', 'hidden', 'important');
+        el.style.setProperty('resize', 'none', 'important');
+        el.style.setProperty('max-height', 'none', 'important');
+        el.style.setProperty('min-height', '0px', 'important');
+        el.style.setProperty('height', '0px', 'important');
+
         if (el.scrollHeight > 0) {
-            el.style.setProperty('height', (el.scrollHeight + 4) + 'px', 'important');
+            const cs = window.getComputedStyle(el);
+            const borderY = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+            el.style.setProperty('height', Math.max(el.scrollHeight + borderY + 2, 44) + 'px', 'important');
+        } else {
+            el.style.setProperty('height', 'auto', 'important');
         }
     }
 
     function resizeAllTextareas(containerEl) {
-        $(containerEl).find('textarea.auto-resize-textarea').each(function () {
+        $(containerEl).find('textarea').each(function () {
             autoResizeTextarea(this);
         });
     }
@@ -362,29 +371,47 @@
             });
     }
 
+    function initKeteranganForm(scopeEl) {
+        const $scope = $(scopeEl || document);
+        const container = $scope.find('.form-spesifik-container');
+        if (!container.length) return;
+
+        const id = container.data('id');
+        const tipe = container.data('tipe');
+
+        if ($scope.find('.sel-wilayah-propinsi').length) {
+            loadProvinces($scope);
+        }
+
+        const currentVal = $('#keterangan-' + id).val();
+        if (!currentVal || currentVal.trim() === '') {
+            compileKeterangan(id, tipe);
+        } else {
+            $('.preview-box-' + id).html(currentVal);
+        }
+
+        resizeAllTextareas($scope);
+        requestAnimationFrame(function () {
+            resizeAllTextareas($scope);
+        });
+        setTimeout(function () {
+            resizeAllTextareas($scope);
+        }, 80);
+    }
+
+    window.initKeteranganForm = initKeteranganForm;
+
     $(document).ready(function () {
+        resizeAllTextareas(document);
+
+        // Responsif saat ukuran layar berubah (desktop / mobile)
+        $(window).on('resize', function () {
+            resizeAllTextareas(document);
+        });
+
         // Event listener saat modal Setuju Admin dibuka
         $('[id^="modalSetujuiAdmin-"]').on('shown.bs.modal', function () {
-            const modal = $(this);
-            const container = modal.find('.form-spesifik-container');
-            if (container.length) {
-                const id = container.data('id');
-                const tipe = container.data('tipe');
-
-                if (modal.find('.sel-wilayah-propinsi').length) {
-                    loadProvinces(modal);
-                }
-
-                // Jika textarea masih kosong, jalankan kompilasi awal
-                const currentVal = $('#keterangan-' + id).val();
-                if (!currentVal || currentVal.trim() === '') {
-                    compileKeterangan(id, tipe);
-                } else {
-                    $('.preview-box-' + id).html(currentVal);
-                }
-
-                resizeAllTextareas(modal);
-            }
+            initKeteranganForm(this);
         });
 
         // Auto-resize textarea ketika berpindah tab (Form Keterangan <-> Editor)
@@ -392,12 +419,28 @@
             const targetSelector = $(e.target).attr('href') || $(e.target).data('target');
             if (targetSelector) {
                 resizeAllTextareas($(targetSelector));
+                setTimeout(function () {
+                    resizeAllTextareas($(targetSelector));
+                }, 50);
             }
         });
 
-        // Auto-resize saat mengetik di textarea manapun
-        $(document).on('input', 'textarea.auto-resize-textarea', function () {
-            autoResizeTextarea(this);
+        $(document).on('click', '.nav-tabs-keterangan a[data-toggle="tab"]', function () {
+            const targetSelector = $(this).attr('href') || $(this).data('target');
+            if (targetSelector) {
+                setTimeout(function () {
+                    resizeAllTextareas($(targetSelector));
+                }, 200);
+            }
+        });
+
+        // Auto-resize saat mengetik / menekan Enter / paste / cut di textarea manapun di form keterangan
+        $(document).on('input keyup change paste cut', '.form-spesifik-container textarea, textarea.auto-resize-textarea, textarea.textarea-keterangan-admin', function () {
+            const el = this;
+            autoResizeTextarea(el);
+            setTimeout(function () {
+                autoResizeTextarea(el);
+            }, 0);
         });
 
         // Cascading dropdown wilayah berdasarkan data-group
@@ -474,16 +517,6 @@
             const container = $(this).closest('.form-spesifik-container');
             const id = container.data('id');
             const tipe = container.data('tipe');
-
-            // Handle toggle peruntukan custom (tetap tampil untuk tipe wilayah_editor_block)
-            if ($(this).hasClass('select-peruntukan-surat') && !['domisili_tempat_tinggal', 'belum_menikah', 'janda_duda', 'kenal_lahir', 'tanah', 'umum'].includes(tipe)) {
-                const val = $(this).val();
-                if (val === 'custom') {
-                    $('.box-peruntukan-custom-' + id).removeClass('d-none');
-                } else {
-                    $('.box-peruntukan-custom-' + id).addClass('d-none');
-                }
-            }
 
             compileKeterangan(id, tipe);
         });

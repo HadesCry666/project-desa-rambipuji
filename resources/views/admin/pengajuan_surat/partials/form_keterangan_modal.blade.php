@@ -89,15 +89,15 @@
                 <div class="form-spesifik-container" data-id="{{ $id }}" data-tipe="{{ $tipeForm }}">
                     {{-- 1. KASUS KHUSUS: KEPEMILIKAN KENDARAAN BERMOTOR (FOTO 4 & 3) --}}
                     @if($tipeForm === 'kendaraan')
-                        <div class="mb-3">
-                            <label class="form-label fw-bold text-dark small mb-1">
-                                <i class="bi bi-table text-primary me-1"></i> Tabel Rincian Kendaraan Bermotor:
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <label class="font-weight-bold text-dark small mb-1 d-block">
+                                <i class="bi bi-table text-primary mr-1"></i> Tabel Rincian Kendaraan Bermotor:
                             </label>
                             <p class="text-muted small mb-2">Masukkan data kendaraan pada kolom <strong>Roda Dua</strong> atau <strong>Roda Empat</strong> (boleh salah satu atau keduanya):</p>
                             
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-sm align-middle mb-2 table-keterangan-input">
-                                    <thead class="table-light text-center">
+                            <div class="table-responsive bg-white rounded border">
+                                <table class="table table-bordered table-sm mb-0 table-keterangan-input">
+                                    <thead class="thead-light text-center">
                                         <tr>
                                             <th style="width: 40px;">No.</th>
                                             <th style="width: 170px; text-align: left;">Rincian</th>
@@ -107,46 +107,46 @@
                                     </thead>
                                     <tbody>
                                         <tr>
-                                            <td class="text-center fw-bold text-muted">1.</td>
-                                            <td class="fw-semibold">Nama Pemilik</td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="pemilik_r2" value="{{ $r->nama_lengkap }}" placeholder="Nama pemilik R2"></td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="pemilik_r4" placeholder="Nama pemilik R4"></td>
+                                            <td class="text-center font-weight-bold text-muted">1.</td>
+                                            <td class="font-weight-bold">Nama Pemilik</td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="pemilik_r2" value="{{ $r->nama_lengkap }}" placeholder="Nama pemilik R2" style="background-color: #f9f7d9;"></td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="pemilik_r4" placeholder="Nama pemilik R4" style="background-color: #f9f7d9;"></td>
                                         </tr>
                                         <tr>
-                                            <td class="text-center fw-bold text-muted">2.</td>
-                                            <td class="fw-semibold">Nopol</td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="nopol_r2" placeholder="Contoh: P 1234 ABC"></td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="nopol_r4" placeholder="Contoh: P 5678 DEF"></td>
+                                            <td class="text-center font-weight-bold text-muted">2.</td>
+                                            <td class="font-weight-bold">Nopol</td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="nopol_r2" placeholder="Contoh: P 1234 ABC" style="background-color: #f9f7d9;"></td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="nopol_r4" placeholder="Contoh: P 5678 DEF" style="background-color: #f9f7d9;"></td>
                                         </tr>
                                         <tr>
-                                            <td class="text-center fw-bold text-muted">3.</td>
-                                            <td class="fw-semibold">Merk</td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="merk_r2" placeholder="Contoh: Honda / Yamaha"></td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="merk_r4" placeholder="Contoh: Toyota / Daihatsu"></td>
+                                            <td class="text-center font-weight-bold text-muted">3.</td>
+                                            <td class="font-weight-bold">Merk</td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="merk_r2" placeholder="Contoh: Honda / Yamaha" style="background-color: #f9f7d9;"></td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="merk_r4" placeholder="Contoh: Toyota / Daihatsu" style="background-color: #f9f7d9;"></td>
                                         </tr>
                                         <tr>
-                                            <td class="text-center fw-bold text-muted">4.</td>
-                                            <td class="fw-semibold">Type</td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="type_r2" placeholder="Contoh: Vario 125 / Beat"></td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="type_r4" placeholder="Contoh: Avanza 1.3 / Pick Up"></td>
+                                            <td class="text-center font-weight-bold text-muted">4.</td>
+                                            <td class="font-weight-bold">Type</td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="type_r2" placeholder="Contoh: Vario 125 / Beat" style="background-color: #f9f7d9;"></td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="type_r4" placeholder="Contoh: Avanza 1.3 / Pick Up" style="background-color: #f9f7d9;"></td>
                                         </tr>
                                         <tr>
-                                            <td class="text-center fw-bold text-muted">5.</td>
-                                            <td class="fw-semibold">Tahun</td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="tahun_r2" placeholder="Contoh: 2021"></td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="tahun_r4" placeholder="Contoh: 2019"></td>
+                                            <td class="text-center font-weight-bold text-muted">5.</td>
+                                            <td class="font-weight-bold">Tahun</td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="tahun_r2" placeholder="Contoh: 2021" style="background-color: #f9f7d9;"></td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="tahun_r4" placeholder="Contoh: 2019" style="background-color: #f9f7d9;"></td>
                                         </tr>
                                         <tr>
-                                            <td class="text-center fw-bold text-muted">6.</td>
-                                            <td class="fw-semibold">Warna</td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="warna_r2" placeholder="Contoh: Hitam / Merah"></td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="warna_r4" placeholder="Contoh: Putih / Abu-abu"></td>
+                                            <td class="text-center font-weight-bold text-muted">6.</td>
+                                            <td class="font-weight-bold">Warna</td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="warna_r2" placeholder="Contoh: Hitam / Merah" style="background-color: #f9f7d9;"></td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="warna_r4" placeholder="Contoh: Putih / Abu-abu" style="background-color: #f9f7d9;"></td>
                                         </tr>
                                         <tr>
-                                            <td class="text-center fw-bold text-muted">7.</td>
-                                            <td class="fw-semibold">Besaran pajak</td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="pajak_r2" placeholder="Contoh: Rp 275.000 / Lunas"></td>
-                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="pajak_r4" placeholder="Contoh: Rp 1.800.000 / Lunas"></td>
+                                            <td class="text-center font-weight-bold text-muted">7.</td>
+                                            <td class="font-weight-bold">Besaran pajak</td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r2-{{ $id }}" data-field="pajak_r2" placeholder="Contoh: Rp 275.000 / Lunas" style="background-color: #f9f7d9;"></td>
+                                            <td><input type="text" class="form-control form-control-sm inp-kend-r4-{{ $id }}" data-field="pajak_r4" placeholder="Contoh: Rp 1.800.000 / Lunas" style="background-color: #f9f7d9;"></td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -176,29 +176,43 @@
 
                     {{-- 3. SURAT KETERANGAN PENGHASILAN --}}
                     @elseif($tipeForm === 'penghasilan')
-                        <div class="mb-2">
-                            <label class="form-label small fw-bold mb-1">Jumlah Penghasilan Rata-rata per Bulan</label>
-                            <div class="input-group input-group-sm">
-                                <span class="input-group-text">Rp.</span>
-                                <input type="text" class="form-control inp-gaji-nominal-{{ $id }}" placeholder="Contoh: 2.000.000">
-                                <span class="input-group-text">,-</span>
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <div class="form-row align-items-center mb-2">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Penghasilan Rata-rata / Bulan:</label>
+                                <div class="col-sm-8">
+                                    <div class="input-group input-group-sm">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Rp.</span>
+                                        </div>
+                                        <input type="text" class="form-control inp-gaji-nominal-{{ $id }}" placeholder="Contoh: 2.000.000" style="background-color: #f9f7d9;">
+                                        <div class="input-group-append">
+                                            <span class="input-group-text">,-</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-bold mb-1">Terbilang (dalam huruf)</label>
-                            <input type="text" class="form-control form-control-sm inp-gaji-terbilang-{{ $id }}" placeholder="Contoh: Dua juta Rupiah">
+                            <div class="form-row align-items-center">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Terbilang (dalam huruf):</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-gaji-terbilang-{{ $id }}" placeholder="Contoh: Dua juta Rupiah" style="background-color: #f9f7d9;">
+                                </div>
+                            </div>
                         </div>
 
                     {{-- 4. SURAT KETERANGAN BERKELAKUAN BAIK (SKCK) --}}
                     @elseif($tipeForm === 'skck')
-                        <div class="row g-2 mb-2">
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Nomor Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-skck-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026">
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <div class="form-row align-items-center mb-2">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Nomor Surat Pengantar RT/RW:</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-skck-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Tanggal Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-skck-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026">
+                            <div class="form-row align-items-center">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Tanggal Surat Pengantar RT/RW:</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-skck-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
                         </div>
 
@@ -343,67 +357,69 @@
 
                     {{-- 7. SURAT KETERANGAN BEDA IDENTITAS --}}
                     @elseif($tipeForm === 'beda_identitas')
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-bold mb-1">Nomor Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-beda-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026">
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <div class="form-row mb-3">
+                                <div class="col-md-6 mb-2 mb-md-0">
+                                    <label class="small font-weight-bold mb-1 d-block">Nomor Surat Pengantar RT/RW</label>
+                                    <input type="text" class="form-control form-control-sm inp-beda-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026" style="background-color: #f9f7d9;">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="small font-weight-bold mb-1 d-block">Tanggal Surat Pengantar RT/RW</label>
+                                    <input type="text" class="form-control form-control-sm inp-beda-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label small fw-bold mb-1">Tanggal Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-beda-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026">
-                            </div>
-                        </div>
 
-                        <div class="card border p-2 mb-2 bg-light">
-                            <span class="badge bg-secondary mb-2 align-self-start">2. Kartu Jaminan Kesehatan Nasional</span>
-                            <div class="row g-2">
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Nomor</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-jkn-no-{{ $id }}" placeholder="Nomor Kartu JKN">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Nama</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-jkn-nama-{{ $id }}" placeholder="Nama di kartu JKN">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Tempat & Tanggal Lahir</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-jkn-ttl-{{ $id }}" placeholder="Contoh: Jember, 01-01-1980">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="card border p-2 mb-2 bg-light">
-                            <span class="badge bg-secondary mb-2 align-self-start">3. Kartu Pensiunan</span>
-                            <div class="row g-2">
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Nomor</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-pen-no-{{ $id }}" placeholder="Nomor Kartu Pensiunan">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Nama</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-pen-nama-{{ $id }}" placeholder="Nama di kartu Pensiunan">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Tempat & Tanggal Lahir</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-pen-ttl-{{ $id }}" placeholder="Contoh: Jember, 01-01-1960">
+                            <div class="card border p-2 mb-2 bg-white">
+                                <span class="badge badge-secondary mb-2 align-self-start">2. Kartu Jaminan Kesehatan Nasional</span>
+                                <div class="form-row">
+                                    <div class="col-md-4 mb-2 mb-md-0">
+                                        <label class="small font-weight-bold mb-1 d-block">Nomor</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-jkn-no-{{ $id }}" placeholder="Nomor Kartu JKN" style="background-color: #f9f7d9;">
+                                    </div>
+                                    <div class="col-md-4 mb-2 mb-md-0">
+                                        <label class="small font-weight-bold mb-1 d-block">Nama</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-jkn-nama-{{ $id }}" placeholder="Nama di kartu JKN" style="background-color: #f9f7d9;">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small font-weight-bold mb-1 d-block">Tempat &amp; Tanggal Lahir</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-jkn-ttl-{{ $id }}" placeholder="Contoh: Jember, 01-01-1980" style="background-color: #f9f7d9;">
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="card border p-2 mb-2 bg-light">
-                            <span class="badge bg-secondary mb-2 align-self-start">4. Kartu Lainnya Askes, BPJS dan sebagainya</span>
-                            <div class="row g-2">
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Nomor</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-lain-no-{{ $id }}" placeholder="Nomor Kartu Lainnya">
+                            <div class="card border p-2 mb-2 bg-white">
+                                <span class="badge badge-secondary mb-2 align-self-start">3. Kartu Pensiunan</span>
+                                <div class="form-row">
+                                    <div class="col-md-4 mb-2 mb-md-0">
+                                        <label class="small font-weight-bold mb-1 d-block">Nomor</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-pen-no-{{ $id }}" placeholder="Nomor Kartu Pensiunan" style="background-color: #f9f7d9;">
+                                    </div>
+                                    <div class="col-md-4 mb-2 mb-md-0">
+                                        <label class="small font-weight-bold mb-1 d-block">Nama</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-pen-nama-{{ $id }}" placeholder="Nama di kartu Pensiunan" style="background-color: #f9f7d9;">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small font-weight-bold mb-1 d-block">Tempat &amp; Tanggal Lahir</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-pen-ttl-{{ $id }}" placeholder="Contoh: Jember, 01-01-1960" style="background-color: #f9f7d9;">
+                                    </div>
                                 </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Nama</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-lain-nama-{{ $id }}" placeholder="Nama di kartu lainnya">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small mb-1">Tempat & Tanggal Lahir</label>
-                                    <input type="text" class="form-control form-control-sm inp-beda-lain-ttl-{{ $id }}" placeholder="Contoh: Jember, 01-01-1980">
+                            </div>
+
+                            <div class="card border p-2 mb-0 bg-white">
+                                <span class="badge badge-secondary mb-2 align-self-start">4. Kartu Lainnya Askes, BPJS dan sebagainya</span>
+                                <div class="form-row">
+                                    <div class="col-md-4 mb-2 mb-md-0">
+                                        <label class="small font-weight-bold mb-1 d-block">Nomor</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-lain-no-{{ $id }}" placeholder="Nomor Kartu Lainnya" style="background-color: #f9f7d9;">
+                                    </div>
+                                    <div class="col-md-4 mb-2 mb-md-0">
+                                        <label class="small font-weight-bold mb-1 d-block">Nama</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-lain-nama-{{ $id }}" placeholder="Nama di kartu lainnya" style="background-color: #f9f7d9;">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small font-weight-bold mb-1 d-block">Tempat &amp; Tanggal Lahir</label>
+                                        <input type="text" class="form-control form-control-sm inp-beda-lain-ttl-{{ $id }}" placeholder="Contoh: Jember, 01-01-1980" style="background-color: #f9f7d9;">
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -431,30 +447,32 @@
 
                     {{-- 11. SURAT KETERANGAN DOMISILI LEMBAGA --}}
                     @elseif($tipeForm === 'domisili_lembaga')
-                        <div class="row g-2 mb-2">
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Nomor Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-lem-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026">
-                            </div>
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Tanggal Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-lem-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026">
-                            </div>
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Nama Lembaga / Yayasan / Organisasi</label>
-                                <input type="text" class="form-control form-control-sm inp-lem-nama-{{ $id }}" placeholder="Nama Lembaga / Yayasan">
-                            </div>
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Bidang / Jenis Kegiatan</label>
-                                <input type="text" class="form-control form-control-sm inp-lem-bidang-{{ $id }}" placeholder="Contoh: Sosial Keagamaan / Pendidikan">
-                            </div>
-                            <div class="col-md-8 mb-2">
-                                <label class="form-label small fw-bold mb-1">Alamat Sekretariat</label>
-                                <input type="text" class="form-control form-control-sm inp-lem-alamat-{{ $id }}" value="Desa Rambipuji, Kec. Rambipuji, Kab. Jember">
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label small fw-bold mb-1">Nama Pimpinan / Ketua</label>
-                                <input type="text" class="form-control form-control-sm inp-lem-pimpinan-{{ $id }}" value="{{ $r->nama_lengkap }}" placeholder="Nama Ketua / Penanggung Jawab">
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <div class="form-row">
+                                <div class="col-md-6 mb-2">
+                                    <label class="small font-weight-bold mb-1 d-block">Nomor Surat Pengantar RT/RW</label>
+                                    <input type="text" class="form-control form-control-sm inp-lem-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026" style="background-color: #f9f7d9;">
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label class="small font-weight-bold mb-1 d-block">Tanggal Surat Pengantar RT/RW</label>
+                                    <input type="text" class="form-control form-control-sm inp-lem-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026" style="background-color: #f9f7d9;">
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label class="small font-weight-bold mb-1 d-block">Nama Lembaga / Yayasan / Organisasi</label>
+                                    <input type="text" class="form-control form-control-sm inp-lem-nama-{{ $id }}" placeholder="Nama Lembaga / Yayasan" style="background-color: #f9f7d9;">
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label class="small font-weight-bold mb-1 d-block">Bidang / Jenis Kegiatan</label>
+                                    <input type="text" class="form-control form-control-sm inp-lem-bidang-{{ $id }}" placeholder="Contoh: Sosial Keagamaan / Pendidikan" style="background-color: #f9f7d9;">
+                                </div>
+                                <div class="col-md-8 mb-2 mb-md-0">
+                                    <label class="small font-weight-bold mb-1 d-block">Alamat Sekretariat</label>
+                                    <input type="text" class="form-control form-control-sm inp-lem-alamat-{{ $id }}" value="Desa Rambipuji, Kec. Rambipuji, Kab. Jember" style="background-color: #f9f7d9;">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="small font-weight-bold mb-1 d-block">Nama Pimpinan / Ketua</label>
+                                    <input type="text" class="form-control form-control-sm inp-lem-pimpinan-{{ $id }}" value="{{ $r->nama_lengkap }}" placeholder="Nama Ketua / Penanggung Jawab" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
                         </div>
 
@@ -487,91 +505,111 @@
 
                     {{-- 14. SURAT KETERANGAN TIDAK MEMILIKI RUMAH --}}
                     @elseif($tipeForm === 'tidak_memiliki_rumah')
-                        <div class="row g-2 mb-2">
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Nomor Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-tmr-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026">
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <div class="form-row align-items-center mb-2">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Nomor Surat Pengantar RT/RW:</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-tmr-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Tanggal Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-tmr-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026">
+                            <div class="form-row align-items-center">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Tanggal Surat Pengantar RT/RW:</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-tmr-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
                         </div>
 
                     {{-- 15. SURAT KETERANGAN ORGANISASI TERLARANG (OT) --}}
                     @elseif($tipeForm === 'organisasi_terlarang')
-                        <div class="row g-2 mb-2">
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Nomor Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-ot-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026">
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <div class="form-row align-items-center mb-2">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Nomor Surat Pengantar RT/RW:</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-ot-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Tanggal Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-ot-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026">
+                            <div class="form-row align-items-center">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Tanggal Surat Pengantar RT/RW:</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-ot-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
                         </div>
 
                     {{-- 16. SURAT KETERANGAN MISKIN --}}
                     @elseif($tipeForm === 'miskin')
-                        <p class="small text-muted mb-2">Beri tanda centang pada kolom <strong>YA</strong> untuk indikator yang sesuai kondisi pemohon (minimal 5 YA = miskin):</p>
-                        <div class="table-responsive mb-2">
-                            <table class="table table-bordered table-sm mb-1 table-keterangan-input">
-                                <thead class="table-secondary text-center">
-                                    <tr>
-                                        <th style="width:35px">NO</th>
-                                        <th>INDIKATOR</th>
-                                        <th>KRITERIA</th>
-                                        <th style="width:55px">YA</th>
-                                        <th style="width:55px">TIDAK</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @php
-                                    $indiMiskin = [
-                                        ['Luas lantai rumah', '<40M2'],
-                                        ['Dinding rumah', 'Bambu / tembok tanpa plester'],
-                                        ['Jenis lantai rumah', 'Tanah / plester semen'],
-                                        ['Penerangan rumah', 'Lampu teplok / listrik saluran'],
-                                        ['Sumber air bersih', 'Sungai / sumber / sumur'],
-                                        ['Tabungan/simpanan', 'Nilainya < Rp. 1.000.000,-'],
-                                        ['Pekerjaan', 'Tidak bekerja / tenaga kasar'],
-                                        ['Jamban keluarga', 'Tidak punya jamban'],
-                                    ];
-                                    @endphp
-                                    @foreach($indiMiskin as $idx => $indi)
-                                    <tr>
-                                        <td class="text-center">{{ $idx + 1 }}</td>
-                                        <td>{{ $indi[0] }}</td>
-                                        <td class="text-center">{{ $indi[1] }}</td>
-                                        <td class="text-center"><input type="checkbox" class="form-check-input chk-miskin-ya-{{ $id }}" data-idx="{{ $idx }}"></td>
-                                        <td class="text-center text-muted small auto-tidak-{{ $id }}-{{ $idx }}">—</td>
-                                    </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-bold mb-1">Catatan Tambahan (opsional)</label>
-                            <input type="text" class="form-control form-control-sm inp-miskin-catatan-{{ $id }}" value="Yang bersangkutan tinggal dirumah orang tua.">
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <p class="small text-muted mb-2">Beri tanda centang pada kolom <strong>YA</strong> untuk indikator yang sesuai kondisi pemohon (minimal 5 YA = miskin):</p>
+                            <div class="table-responsive bg-white rounded border mb-2">
+                                <table class="table table-bordered table-sm mb-0 table-keterangan-input">
+                                    <thead class="thead-light text-center">
+                                        <tr>
+                                            <th style="width:35px">NO</th>
+                                            <th>INDIKATOR</th>
+                                            <th>KRITERIA</th>
+                                            <th style="width:55px">YA</th>
+                                            <th style="width:55px">TIDAK</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @php
+                                        $indiMiskin = [
+                                            ['Luas lantai rumah', '<40M2'],
+                                            ['Dinding rumah', 'Bambu / tembok tanpa plester'],
+                                            ['Jenis lantai rumah', 'Tanah / plester semen'],
+                                            ['Penerangan rumah', 'Lampu teplok / listrik saluran'],
+                                            ['Sumber air bersih', 'Sungai / sumber / sumur'],
+                                            ['Tabungan/simpanan', 'Nilainya < Rp. 1.000.000,-'],
+                                            ['Pekerjaan', 'Tidak bekerja / tenaga kasar'],
+                                            ['Jamban keluarga', 'Tidak punya jamban'],
+                                        ];
+                                        @endphp
+                                        @foreach($indiMiskin as $idx => $indi)
+                                        <tr>
+                                            <td class="text-center">{{ $idx + 1 }}</td>
+                                            <td>{{ $indi[0] }}</td>
+                                            <td class="text-center">{{ $indi[1] }}</td>
+                                            <td class="text-center"><input type="checkbox" class="form-check-input position-static m-0 chk-miskin-ya-{{ $id }}" data-idx="{{ $idx }}"></td>
+                                            <td class="text-center text-muted small auto-tidak-{{ $id }}-{{ $idx }}">—</td>
+                                        </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mb-0">
+                                <label class="small font-weight-bold mb-1 d-block">Catatan Tambahan (opsional)</label>
+                                <input type="text" class="form-control form-control-sm inp-miskin-catatan-{{ $id }}" value="Yang bersangkutan tinggal dirumah orang tua." style="background-color: #f9f7d9;">
+                            </div>
                         </div>
 
                     {{-- 17. SURAT KETERANGAN TIDAK MAMPU (SKTM) --}}
                     @elseif($tipeForm === 'sktm')
-                        <div class="row g-2 mb-2">
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Nomor Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-sktm-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026">
+                        <div class="p-3 mb-2 rounded" style="background-color: #fffbe6; border: 1px solid #f0e2a8;">
+                            <div class="form-row align-items-center mb-2">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Nomor Surat Pengantar RT/RW:</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-sktm-nomorrt-{{ $id }}" placeholder="Contoh: 001/RT.03/RW.02/XI/2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
-                            <div class="col-md-6 mb-2">
-                                <label class="form-label small fw-bold mb-1">Tanggal Surat Pengantar RT/RW</label>
-                                <input type="text" class="form-control form-control-sm inp-sktm-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026">
+                            <div class="form-row align-items-center mb-2">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Tanggal Surat Pengantar RT/RW:</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control form-control-sm inp-sktm-tglrt-{{ $id }}" placeholder="Contoh: 25 November 2026" style="background-color: #f9f7d9;">
+                                </div>
                             </div>
-                            <div class="col-12 mb-1">
-                                <label class="form-label small fw-bold mb-1">Batas Penghasilan per Bulan</label>
-                                <div class="input-group input-group-sm">
-                                    <span class="input-group-text">kurang dari Rp.</span>
-                                    <input type="text" class="form-control inp-sktm-nominal-{{ $id }}" value="1.500.000">
-                                    <span class="input-group-text">,- per bulan</span>
+                            <div class="form-row align-items-center">
+                                <label class="col-sm-4 col-form-label col-form-label-sm font-weight-bold text-sm-right">Batas Penghasilan per Bulan:</label>
+                                <div class="col-sm-8">
+                                    <div class="input-group input-group-sm">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">kurang dari Rp.</span>
+                                        </div>
+                                        <input type="text" class="form-control inp-sktm-nominal-{{ $id }}" value="1.500.000" style="background-color: #f9f7d9;">
+                                        <div class="input-group-append">
+                                            <span class="input-group-text">,- per bulan</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -597,9 +635,8 @@
                             <option value="custom">-- Ketik Peruntukan Lainnya --</option>
                         </select>
 
-                        @php $alwaysShowCustomPeruntukan = in_array($tipeForm, ['domisili_tempat_tinggal', 'belum_menikah', 'janda_duda', 'kenal_lahir', 'tanah', 'umum']); @endphp
-                        <div class="box-peruntukan-custom-{{ $id }} mt-2 {{ $alwaysShowCustomPeruntukan ? '' : 'd-none' }}">
-                            <input type="text" class="form-control form-control-sm input-peruntukan-custom-{{ $id }}" placeholder="Tuliskan peruntukan / keperluan surat secara spesifik..." value="{{ $r->keperluan ?? '' }}" @if($alwaysShowCustomPeruntukan) style="background-color: #f9f7d9;" @endif>
+                        <div class="box-peruntukan-custom-{{ $id }} mt-2">
+                            <input type="text" class="form-control form-control-sm input-peruntukan-custom-{{ $id }}" placeholder="Tuliskan peruntukan / keperluan surat secara spesifik..." value="{{ $r->keperluan ?? '' }}" style="background-color: #f9f7d9;">
                         </div>
                     </div>
                 </div>

@@ -12,6 +12,20 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
 .form-label{font-weight:600;font-size:.85rem;color:#374151}
 .step-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:#0057A6;color:#fff;border-radius:50%;font-size:.8rem;font-weight:700;flex-shrink:0}
 .info-readonly{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;font-size:.88rem;color:#374151;min-height:38px}
+.table-keterangan-input th{background-color:#f1f5f9!important;color:#334155!important;font-size:.8rem!important;font-weight:600!important;vertical-align:middle!important}
+.table-keterangan-input td{padding:6px!important;vertical-align:middle!important}
+.table-keterangan-input .form-control-sm{font-size:.82rem!important}
+.nav-tabs-keterangan{border-bottom:0;margin-bottom:-9px}
+.nav-tabs-keterangan .nav-link{font-size:.82rem;font-weight:600;color:#64748b;border-radius:8px 8px 0 0;padding:7px 14px;border:1px solid transparent}
+.nav-tabs-keterangan .nav-link:hover{color:#0057A6;background-color:rgba(0,87,166,.04)}
+.nav-tabs-keterangan .nav-link.active{color:#0057A6;border-color:#cbd5e1 #cbd5e1 #fff;background-color:#fff}
+.card-header-keterangan{min-height:auto!important;background-color:#f8fafc!important;border-bottom:1px solid #cbd5e1!important;padding:8px 16px!important}
+.preview-keterangan-box{background-color:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:12px;font-family:'Times New Roman',Times,serif;font-size:13px;line-height:1.5;overflow:visible}
+.preview-keterangan-box table{width:100%;border-collapse:collapse;margin:8px 0}
+.preview-keterangan-box table.table-keterangan th,.preview-keterangan-box table.table-keterangan td{border:1px solid #000;padding:3px 6px;font-size:12px}
+.preview-keterangan-box table.table-keterangan th{background-color:#f2f2f2}
+.preview-keterangan-box table.table-rincian-polos td{padding:2px 4px;font-size:13px}
+textarea.form-control.auto-resize-textarea,textarea.textarea-keterangan-admin,.form-spesifik-container textarea{height:auto!important;min-height:64px!important;overflow:hidden!important;resize:none!important;max-height:none!important}
 </style>
 @endpush
 @section('content')
@@ -183,30 +197,20 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                                 </div>
 
 
-                                {{-- KEPERLUAN --}}
+                                {{-- KETERANGAN / KEPERLUAN DINAMIS SESUAI JENIS SURAT --}}
                                 <div class="col-12 mt-3">
-
-                                    <label
-                                        for="keperluan"
-                                        id="labelKeperluan"
-                                        class="form-label fw-semibold"
-                                    >
-                                        Keperluan
+                                    <label class="form-label font-weight-bold text-dark">
+                                        <i class="fas fa-file-signature text-primary mr-1"></i>
+                                        Keterangan &amp; Keperluan Surat
+                                        <span class="text-danger">*</span>
                                     </label>
 
-                                    <textarea
-                                        name="keperluan"
-                                        id="keperluan"
-                                        class="form-control"
-                                        rows="4"
-                                        placeholder="Masukkan keperluan surat"
-                                    >{{ old('keperluan') }}</textarea>
-
-                                    <small class="text-muted mt-1 d-block">
-                                        <i class="fas fa-info-circle me-1"></i>
-                                        Isi keterangan atau keperluan pengajuan surat.
-                                    </small>
-
+                                    <div id="dynamicKeteranganContainer">
+                                        <div class="alert alert-light border text-muted small mb-0" style="border-radius: 10px;">
+                                            <i class="bi bi-info-circle text-primary mr-1"></i>
+                                            Pilih <strong>Jenis Surat</strong> pada Langkah 1 terlebih dahulu untuk menampilkan form keterangan khusus sesuai jenis surat.
+                                        </div>
+                                    </div>
                                 </div>
 
                             </div>
@@ -583,20 +587,50 @@ document.querySelector('form').addEventListener('submit', function () {
     updateFileInput();
 
 });
+</script>
+<script src="{{ asset('js/keterangan_admin_surat.js') }}?v={{ filemtime(public_path('js/keterangan_admin_surat.js')) }}"></script>
+<script>
+function loadDynamicKeteranganForm() {
+    const idSurat = $('#id_surat').val();
+    const nik = $('#nik').val();
+    const container = $('#dynamicKeteranganContainer');
+
+    if (!idSurat) {
+        container.html(
+            '<div class="alert alert-light border text-muted small mb-0" style="border-radius: 10px;">' +
+            '<i class="bi bi-info-circle text-primary mr-1"></i>' +
+            'Pilih <strong>Jenis Surat</strong> pada Langkah 1 terlebih dahulu untuk menampilkan form keterangan khusus sesuai jenis surat.' +
+            '</div>'
+        );
+        return;
+    }
+
+    container.html(
+        '<div class="text-center py-4 text-muted small border rounded bg-light">' +
+        '<i class="fas fa-spinner fa-spin mr-1"></i> Memuat form keterangan surat...' +
+        '</div>'
+    );
+
+    $.ajax({
+        url: "{{ route('pengajuan.tambah.form-keterangan') }}",
+        type: 'GET',
+        data: { id_surat: idSurat, nik: nik },
+        success: function (html) {
+            container.html(html);
+            if (typeof window.initKeteranganForm === 'function') {
+                window.initKeteranganForm(container);
+            }
+        },
+        error: function () {
+            container.html(
+                '<div class="alert alert-danger small mb-0">Gagal memuat form keterangan surat. Silakan pilih ulang jenis surat.</div>'
+            );
+        }
+    });
+}
 
 $('#id_surat').on('change', function () {
-    const namaSurat = $('#id_surat option:selected')
-        .text()
-        .trim()
-        .toLowerCase();
-
-    if (namaSurat.includes('surat keterangan kematian')) {
-        $('#labelKeperluan').text('Nama Almarhum');
-        $('#keperluan').attr('placeholder', 'Masukkan nama almarhum');
-    } else {
-        $('#labelKeperluan').text('Keperluan');
-        $('#keperluan').attr('placeholder', 'Masukkan keperluan surat');
-    }
+    loadDynamicKeteranganForm();
 });
 
 $(document).ready(function () {
@@ -606,6 +640,10 @@ $(document).ready(function () {
             width: '100%',
             placeholder: '-- Pilih --'
         });
+    }
+
+    if ($('#id_surat').val()) {
+        loadDynamicKeteranganForm();
     }
 
     // Alert auto dismissal
@@ -645,6 +683,10 @@ $(document).ready(function () {
 $('#nik').on('change', function () {
 
     const nik = $(this).val();
+
+    if ($('#id_surat').val()) {
+        loadDynamicKeteranganForm();
+    }
 
     console.log('NIK dipilih:', nik);
 

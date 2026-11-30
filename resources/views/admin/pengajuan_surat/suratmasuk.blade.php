@@ -148,6 +148,15 @@ body.modal-open {
     padding: 2px 4px;
     font-size: 13px;
 }
+textarea.form-control.auto-resize-textarea,
+textarea.textarea-keterangan-admin,
+.form-spesifik-container textarea {
+    height: auto !important;
+    min-height: 64px !important;
+    overflow: hidden !important;
+    resize: none !important;
+    max-height: none !important;
+}
 </style>
 @endpush
 
@@ -596,7 +605,7 @@ body.modal-open {
 @push('scripts')
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
-<script src="{{ asset('js/keterangan_admin_surat.js') }}"></script>
+<script src="{{ asset('js/keterangan_admin_surat.js') }}?v={{ filemtime(public_path('js/keterangan_admin_surat.js')) }}"></script>
 <script>
 $(document).ready(function () {
     $('#tableAdminSuratMasuk').DataTable({

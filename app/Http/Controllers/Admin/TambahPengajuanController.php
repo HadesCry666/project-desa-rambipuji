@@ -42,15 +42,18 @@ class TambahPengajuanController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'no_registrasi' => 'nullable|string|max:100',
-            'nik'           => 'required|string|exists:master_penduduks,nik',
-            'id_surat'      => 'required|string|exists:master_surat,id_surat',
-            'keperluan'     => 'nullable|string|max:500',
-            'foto'          => 'nullable|array|max:8',
-            'foto.*'        => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'no_registrasi'    => 'nullable|string|max:100',
+            'nik'              => 'required|string|exists:master_penduduks,nik',
+            'id_surat'         => 'required|string|exists:master_surat,id_surat',
+            'keterangan_admin' => 'required|string|max:65000',
+            'keperluan'        => 'nullable|string|max:65000',
+            'foto'             => 'nullable|array|max:8',
+            'foto.*'           => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ], [
-            'nik.required'           => 'NIK / Nama Penduduk wajib dipilih.',
-            'id_surat.required'      => 'Jenis Surat wajib dipilih.',
+            'nik.required'              => 'NIK / Nama Penduduk wajib dipilih.',
+            'id_surat.required'         => 'Jenis Surat wajib dipilih.',
+            'keterangan_admin.required' => 'Keterangan / keperluan surat wajib diisi.',
+            'keterangan_admin.max'      => 'Keterangan surat terlalu panjang (maksimal 65.000 karakter).',
         ]);
 
         // Nomor registrasi dialokasikan backend (atomic); nilai dari form
@@ -64,12 +67,16 @@ class TambahPengajuanController extends Controller
             $noRegistrasi = SuratNumberService::formatRegistrasi($maxNum + 1, $kodeDusun);
         }
 
+        $keteranganFinal = $request->filled('keterangan_admin')
+            ? $request->keterangan_admin
+            : $request->keperluan;
+
         $data = [
             'no_registrasi'    => $noRegistrasi,
             'nik'              => $request->nik,
             'id_surat'         => $request->id_surat,
-            'keterangan_admin' => $request->keperluan,
-            'keperluan' => $request->keperluan,
+            'keterangan_admin' => $keteranganFinal,
+            'keperluan'        => $keteranganFinal,
             'status'           => 'Disetujui Admin',
             'tanggal_diajukan' => Carbon::now()->toDateString(),
         ];
@@ -88,6 +95,36 @@ class TambahPengajuanController extends Controller
 
         return redirect()->route('pengajuan.tambah.index')
             ->with('success', 'Pengajuan surat berhasil ditambahkan dengan Nomor Registrasi Kepala Dusun.');
+    }
+
+    public function getFormKeterangan(Request $request)
+    {
+        $request->validate([
+            'id_surat' => 'required|string|exists:master_surat,id_surat',
+            'nik'      => 'nullable|string',
+        ]);
+
+        $surat = master_surat::where('id_surat', $request->id_surat)->firstOrFail();
+        $penduduk = $request->filled('nik')
+            ? master_penduduk::where('nik', $request->nik)->first()
+            : null;
+        $kk = ($penduduk && !empty($penduduk->no_kk))
+            ? master_kartukeluarga::where('no_kk', $penduduk->no_kk)->first()
+            : null;
+
+        $r = (object) [
+            'id_pengajuan' => 'tambah',
+            'nama_surat'   => $surat->nama_surat,
+            'nama_lengkap' => $penduduk->nama_lengkap ?? '',
+            'nik'          => $penduduk->nik ?? '',
+            'alamat'       => $kk->alamat ?? '',
+            'rt'           => $kk->rt ?? '',
+            'rw'           => $kk->rw ?? '',
+            'dusun'        => $kk->dusun ?? '',
+            'keperluan'    => '',
+        ];
+
+        return view('admin.pengajuan_surat.partials.form_keterangan_modal', compact('r'));
     }
 
     public function getDusunByNik($nik)
