@@ -397,7 +397,7 @@ h1, h2, h3, h4, h5, h6 {
 .portal-card {
   background: #FFFFFF;
   border-radius: var(--radius-lg);
-  padding: 44px 40px;
+  padding: 40px 32px;
   border: 1px solid rgba(226, 232, 240, 0.9);
   box-shadow: var(--shadow-md);
   transition: var(--transition);

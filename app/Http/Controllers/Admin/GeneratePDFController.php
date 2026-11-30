@@ -21,39 +21,49 @@ public function generateAndStorePdf($id_pengajuan)
         return response()->json(['success' => false, 'message' => 'Data tidak ditemukan.'], 404);
     }
 
+    // Ambil data langsung dari master_pengajuan untuk memastikan nomor_surat_keluar dan no_registrasi tersedia
+    $master = DB::table('master_pengajuan')->where('id_pengajuan', $id_pengajuan)->first();
+    if ($master) {
+        $data->nomor_surat_keluar = $master->nomor_surat_keluar ?? ($data->nomor_surat_keluar ?? null);
+        $data->no_registrasi       = $master->no_registrasi ?? ($data->no_registrasi ?? null);
+        $data->status              = $master->status ?? $data->status;
+        $data->keterangan_admin    = $master->keterangan_admin ?? ($data->keterangan_admin ?? null);
+        $data->keperluan           = $master->keperluan ?? ($data->keperluan ?? null);
+    }
+
+    // Tentukan sumber keterangan surat sesuai alur persetujuan:
+    // Setelah disetujui admin (termasuk tahap Sekdes, Kades, dan Selesai),
+    // WAJIB menggunakan keterangan_admin dari master_pengajuan.
+    // Jika keterangan_admin kosong/null, tangani secara aman ('-') tanpa otomatis kembali ke keperluan.
+    // Sebelum disetujui admin, pertahankan perilaku lama (keperluan).
+    $statusLower = strtolower(trim($data->status ?? ''));
+    $approvedStatuses = [
+        'disetujui admin',
+        'disetujui sekretaris desa',
+        'disetujui sekdes',
+        'selesai',
+    ];
+    $isApprovedByAdmin = in_array($statusLower, $approvedStatuses, true)
+        || (!empty($data->keterangan_admin) && !in_array($statusLower, ['diajukan', 'disetujui kepala dusun'], true));
+
+    if ($isApprovedByAdmin) {
+        $data->keterangan_surat = (!empty($data->keterangan_admin) && trim($data->keterangan_admin) !== '')
+            ? trim($data->keterangan_admin)
+            : '-';
+    } else {
+        $data->keterangan_surat = $data->keperluan ?? '';
+    }
+
     $surat = DB::table('master_surat')->where('id_surat', $data->id_surat)->first();
     if (!$surat || !$surat->nama_surat) {
-        return response()->json(['success' => false, 'message' => "Data surat tidak ditemukan."], 404);
+        return response()->json(['success' => false, 'message' => "Data jenis surat tidak ditemukan."], 404);
     }
 
-    $cleanName = strtolower(str_replace(' ', '', $surat->nama_surat));
-    $viewName = "generate." . $cleanName;
+    // Bangun data dan format teks surat secara dinamis menggunakan TemplateSuratService
+    $configSurat = \App\Services\TemplateSuratService::buildSuratData($data, $surat);
 
-    if (!view()->exists($viewName)) {
-        if (str_contains($cleanName, 'sktm') || str_contains($cleanName, 'tidakmampu') || str_contains($cleanName, 'usaha') || str_contains($cleanName, 'sku')) {
-            $viewName = 'generate.sktm';
-        } elseif (str_contains($cleanName, 'kelahiran')) {
-            $viewName = 'generate.aktakelahiran';
-        } elseif (str_contains($cleanName, 'kematian')) {
-            $viewName = 'generate.aktakematian';
-        } elseif (str_contains($cleanName, 'perkawinan') || str_contains($cleanName, 'nikah')) {
-            $viewName = 'generate.aktaperkawinan';
-        } elseif (str_contains($cleanName, 'kartukeluarga') || str_contains($cleanName, 'kk')) {
-            $viewName = 'generate.kartukeluarga';
-        } elseif (str_contains($cleanName, 'ktp') || str_contains($cleanName, 'skck') || str_contains($cleanName, 'domisili')) {
-            $viewName = 'generate.ktp';
-        } elseif (str_contains($cleanName, 'miskin')) {
-            $viewName = 'generate.pernyataanmiskin';
-        } elseif (str_contains($cleanName, 'pindah')) {
-            $viewName = 'generate.pindahpenduduk';
-        }
-    }
-
-    if (!view()->exists($viewName)) {
-        return response()->json(['success' => false, 'message' => "Template surat untuk '{$surat->nama_surat}' tidak ditemukan."], 404);
-    }
-
-    $pdf = PDF::loadView($viewName, compact('data'))->setPaper('A4', 'portrait');
+    // Gunakan SATU template dinamis utama untuk seluruh jenis surat
+    $pdf = PDF::loadView('generate.surat_utama', compact('data', 'configSurat'))->setPaper('A4', 'portrait');
 
     $fileName = "{$data->id_surat}" . Str::slug($data->nama_lengkap) . "{$data->id_pengajuan}_" . time() . ".pdf";
 

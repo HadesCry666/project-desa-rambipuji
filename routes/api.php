@@ -28,8 +28,8 @@ Route::middleware('api')->group(function () {
     Route::post('/register', [LoginControllerMobile::class, 'register']);
     Route::post('/login', [LoginControllerMobile::class, 'login']);
 
-    // Forgot & Reset Password via OTP WhatsApp
-    Route::post('/forgot-password', [ForgotPasswordControllerMobile::class, 'sendResetOtpWhatsApp']);
+    // Forgot & Reset Password via OTP Email
+    Route::post('/forgot-password', [ForgotPasswordControllerMobile::class, 'sendResetOtp']);
     Route::post('/verify-otp', [ResetPasswordControllerMobile::class, 'verify'])->name('password.otp');
     Route::post('/reset-password', [ResetPasswordControllerMobile::class, 'reset'])->name('password.reset');
 
@@ -40,6 +40,10 @@ Route::middleware('api')->group(function () {
     // Chatbot Surat (publik, untuk informasi syarat surat)
     Route::get('/surat-chatbot', [ChatbotController::class, 'index']);
     Route::post('/surat-chatbot/cek', [ChatbotController::class, 'cekPertanyaan']);
+
+    // FCM Token Update (bisa diakses publik dengan NIK atau dengan Bearer Sanctum)
+    Route::post('/update-fcm-token', [LoginControllerMobile::class, 'updateFcmToken']);
+    Route::get('/test-fcm/{nik}', [LoginControllerMobile::class, 'testFcm']);
 });
 
 // =========================================================
@@ -49,6 +53,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     // Auth
     Route::post('/logout', [LoginControllerMobile::class, 'logout']);
+    Route::post('/update-fcm-token', [LoginControllerMobile::class, 'updateFcmToken']);
 
     // Daftar Jenis Surat (hanya untuk user yang sudah login)
     Route::get('/surat', [SuratController::class, 'index']);
@@ -67,7 +72,12 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/statusdiajukan', [StatusDiajukanControllerMobile::class, 'index']);
     Route::get('/statusditolak', [StatusDitolakControllerMobile::class, 'index']);
     Route::get('/statusselesai', [StatusSelesaiControllerMobile::class, 'index']);
+    Route::get('/pengaduan', [PengaduanControllerMobile::class, 'index']);
+    Route::get('/pengaduan/{id}', [PengaduanControllerMobile::class, 'show']);
     Route::post('/pengaduan', [PengaduanControllerMobile::class, 'store']);
+    Route::post('/pengaduan/{id}', [PengaduanControllerMobile::class, 'update']);
+    Route::put('/pengaduan/{id}', [PengaduanControllerMobile::class, 'update']);
+    Route::delete('/pengaduan/{id}', [PengaduanControllerMobile::class, 'destroy']);
     Route::get('/notifikasi', [NotifikasiControllerMobile::class, 'index']);
     Route::get('/notifikasi/{id}', [NotifikasiControllerMobile::class, 'show']);
     Route::post('/notifikasi/{id}/read', [NotifikasiControllerMobile::class, 'markAsRead']);
@@ -79,9 +89,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/dashboard', [KadusControllerMobile::class, 'dashboard']);
         Route::get('/kartukeluarga', [KadusControllerMobile::class, 'getKartuKeluarga']);
         Route::get('/kartukeluarga/{no_kk}/anggota', [KadusControllerMobile::class, 'getAnggotaKeluarga']);
+        Route::get('/penduduk', [KadusControllerMobile::class, 'getAllPenduduk']); // Langsung tanpa KK
         Route::post('/pengajuan', [KadusControllerMobile::class, 'storePengajuan']); // Direct Disetujui Kepala Dusun
         Route::get('/suratmasuk', [KadusControllerMobile::class, 'suratmasuk']);
         Route::post('/suratmasuk/{id}/setuju', [KadusControllerMobile::class, 'setuju']);
+        Route::post('/suratmasuk/bulk-setuju', [KadusControllerMobile::class, 'bulkSetuju']);
         Route::post('/suratmasuk/{id}/tolak', [KadusControllerMobile::class, 'tolak']);
     });
 
@@ -92,6 +104,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/dashboard', [SekdesControllerMobile::class, 'dashboard']);
         Route::get('/suratmasuk', [SekdesControllerMobile::class, 'suratmasuk']);
         Route::post('/suratmasuk/{id}/setuju', [SekdesControllerMobile::class, 'setuju']);
+        Route::post('/suratmasuk/bulk-setuju', [SekdesControllerMobile::class, 'bulkSetuju']);
         Route::post('/suratmasuk/{id}/tolak', [SekdesControllerMobile::class, 'tolak']);
         Route::get('/pengaduan', [SekdesControllerMobile::class, 'pengaduan']); // Read-only monitoring
     });
@@ -103,6 +116,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/dashboard', [KadesControllerMobile::class, 'dashboard']);
         Route::get('/suratmasuk', [KadesControllerMobile::class, 'suratmasuk']);
         Route::post('/suratmasuk/{id}/setuju', [KadesControllerMobile::class, 'setuju']); // Generate PDF & TTD -> Selesai
+        Route::post('/suratmasuk/bulk-setuju', [KadesControllerMobile::class, 'bulkSetuju']);
         Route::post('/suratmasuk/{id}/tolak', [KadesControllerMobile::class, 'tolak']);
         Route::get('/pengaduan', [KadesControllerMobile::class, 'pengaduan']); // Read-only monitoring
     });

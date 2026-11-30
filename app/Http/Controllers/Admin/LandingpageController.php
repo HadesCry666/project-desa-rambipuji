@@ -50,6 +50,10 @@ class LandingpageController extends Controller
             'image_description2' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif,svg|max:10240',
             'visi' => 'nullable|string',
             'misi' => 'nullable|string',
+        ], [
+            'hero_image.*.max' => 'Ukuran setiap gambar hero maksimal 10 MB.',
+            'image_description1.max' => 'Ukuran gambar profil/deskripsi 1 maksimal 10 MB.',
+            'image_description2.max' => 'Ukuran gambar profil/deskripsi 2 maksimal 10 MB.',
         ]);
 
         // Cari data pertama atau buat baru jika tidak ada

@@ -18,6 +18,11 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
 .badge-diajukan{background:#fef3c7;color:#d97706;border:1px solid #fde68a;font-weight:600;padding:5px 12px;border-radius:20px;font-size:.78rem}
 .keterangan-preset {cursor:pointer;transition:all .15s;}
 .keterangan-preset:hover{background-color:#dbeafe!important;border-color:#3b82f6!important;}
+/* Fix pagination svg icons */
+.pagination svg, nav svg { width: 14px !important; height: 14px !important; max-width: 14px !important; max-height: 14px !important; }
+.pagination { margin-bottom: 0 !important; }
+.page-item.active .page-link { background-color: #6777ef !important; border-color: #6777ef !important; color: #fff !important; }
+.page-link { color: #6777ef; border-radius: 6px !important; margin: 0 2px; }
 </style>
 @endpush
 
@@ -29,7 +34,21 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
     </div>
     @if(session('success'))
     <div id="alertPopup" class="alert alert-success alert-floating">
-        {{ session('success') }}
+        <i class="fas fa-check-circle me-1"></i> {{ session('success') }}
+    </div>
+    @endif
+    @if(session('error'))
+    <div class="alert alert-danger alert-floating">
+        <i class="fas fa-exclamation-triangle me-1"></i> {{ session('error') }}
+    </div>
+    @endif
+    @if($errors->any())
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach($errors->all() as $err)
+                <li>{{ $err }}</li>
+            @endforeach
+        </ul>
     </div>
     @endif
 
@@ -45,7 +64,7 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                                 Cari
                             </button>
                         </form>
-                        <a href="#" class="btn btn-primary" id="btnTambahSurat" data-id_surat="{{ $id_surat }}">
+                        <a href="#" class="btn btn-primary" id="btnTambahSurat">
                             + Tambah Data
                         </a>
                     </div>
@@ -57,9 +76,9 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                                 <thead>
                                     <tr>
                                         <th class="text-center" style="width:50px">No</th>
-                                        <th class="text-center">ID Surat</th>
+                                        <th class="text-center">Kode Surat</th>
                                         <th class="text-center">Nama Surat</th>
-                                        <th class="text-center">Aksi</th>
+                                        <th class="text-center" style="width:120px">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -67,8 +86,14 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                                         @if(!is_null($item->nama_surat))
                                         <tr>
                                             <td class="text-center fw-bold text-muted">{{ $loop->iteration }}</td>
-                                            <td class="text-center"><span class="badge-kadus">{{ $item->id_surat }}</span></td>
-                                            <td class="text-center"><span class="badge bg-light text-dark border fw-medium" style="font-size:.78rem">{{ $item->nama_surat }}</td>
+                                            <td class="text-center">
+                                                @if(!empty($item->kode_surat))
+                                                    <span class="badge bg-primary text-white" style="font-size:.78rem">{{ $item->kode_surat }}</span>
+                                                @else
+                                                    <span class="text-muted">-</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-center"><span class="badge bg-light text-dark border fw-medium" style="font-size:.78rem">{{ $item->nama_surat }}</span></td>
                                             <td class="text-center">
                                                <button type="button"
                                                     class="btn btn-sm btn-warning btn-rounded btnEditSurat"
@@ -77,11 +102,18 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
 
                                                     data-id="{{ $item->id_surat }}"
 
+                                                    data-kode_surat="{{ $item->kode_surat ?? '' }}"
+
                                                     data-nama="{{ $item->nama_surat }}"
 
                                                     data-keterangan="{{ $item->keterangan }}"
 
                                                     data-slug="{{ $item->slug }}"
+
+                                                    data-judul="{{ $item->judul_surat ?? '' }}"
+                                                    data-pembuka="{{ $item->kalimat_pembuka ?? '' }}"
+                                                    data-isi="{{ $item->isi_surat ?? '' }}"
+                                                    data-penutup="{{ $item->kalimat_penutup ?? '' }}"
 
                                                     data-berkas1="{{ $item->berkas1 }}"
                                                     data-berkas2="{{ $item->berkas2 }}"
@@ -111,7 +143,14 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                                     @endforeach
                                 </tbody>
                             </table>
-                            {{ $datasurat->withQueryString()->links() }}
+                            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top flex-wrap gap-2">
+                                <div class="text-muted small">
+                                    Menampilkan <b>{{ $datasurat->firstItem() ?? 0 }}</b> - <b>{{ $datasurat->lastItem() ?? 0 }}</b> dari <b>{{ $datasurat->total() }}</b> surat
+                                </div>
+                                <div>
+                                    {{ $datasurat->withQueryString()->links('pagination::bootstrap-5') }}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -140,35 +179,85 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                     @csrf
 
                     <input type="hidden" name="_method" id="formMethod" value="POST">
+
                     <div class="mb-3">
-                        <label class="form-label">
-                            ID Surat
+                        <label class="form-label fw-semibold">
+                            Kode Surat <span class="text-danger">*</span> <span class="text-muted fw-normal">(Boleh Sama)</span>
                         </label>
-                        <input type="text" class="form-control" id="inputIdSurat" name="id_surat" value="{{ old('id_surat') }}" readonly>
+                        <input type="text" class="form-control" id="inputKodeSurat" name="kode_surat" value="{{ old('kode_surat') }}" placeholder="Contoh: 470 / 500 / 140 (boleh sama untuk beberapa surat)" maxlength="50" required>
+                        <small class="text-muted">
+                            *Kode surat/klasifikasi wajib diisi (bebas dan boleh bernilai sama antar jenis surat).
+                        </small>
                     </div>
 
-
                     <div class="mb-3">
-                        <label class="form-label">
-                            Nama Surat
+                        <label class="form-label fw-semibold">
+                            Nama Surat <span class="text-danger">*</span>
                         </label>
                         <input type="text" class="form-control" id="inputNamaSurat" name="nama_surat" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">
-                            Keterangan Surat
+                            Keterangan Surat (Opsional)
                         </label>
-                        <input type="text" class="form-control" id="inputKetSurat" name="keterangan" required>
+                        <input type="text" class="form-control" id="inputKetSurat" name="keterangan" placeholder="Opsional (Otomatis terisi jika dibiarkan kosong)">
                         <small class="text-muted">
                             *Jika akta kematian bisa diisi dengan nama almarhum
                         </small>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Slug
-                        </label>
-                        <textarea rows="4" class="form-control" name="slug" id="slug" ></textarea>
-                        
+                    <!--<div class="mb-3">-->
+                    <!--    <label class="form-label">-->
+                    <!--        Keterangan Keperluan Surat <span class="text-muted fw-normal">(Opsional)</span>-->
+                    <!--    </label>-->
+                    <!--    <textarea rows="4" class="form-control" name="slug" id="slug" placeholder="Contoh: keperluan, usaha, domisili, kematian"></textarea>-->
+                    <!--    <small class="text-muted">-->
+                    <!--        *Diisi dengan kata kunci keperluan surat. Biarkan kosong jika tidak diperlukan.-->
+                    <!--    </small>-->
+                    <!--</div>-->
+
+                    {{-- KONFIGURASI TEMPLATE SURAT DINAMIS (OPSIONAL) --}}
+                    <div class="card bg-light border mb-3">
+                        <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#collapseTemplateSurat">
+                            <span class="fw-bold text-dark"><i style="margin-right: 4px" class="fas fa-file-alt text-primary"></i>Konfigurasi Format Dokumen Surat (Opsional)</span>
+                            <span class="text-muted small"><i class="fas fa-chevron-down"></i></span>
+                        </div>
+                        <div class="collapse" id="collapseTemplateSurat">
+                            <div class="card-body py-2">
+                                <div class="alert alert-info py-2 px-3 small mb-2">
+                                    <i class="fas fa-info-circle me-1"></i> Biarkan kosong jika ingin menggunakan format kalimat dan tata letak otomatis standar resmi Desa Rambipuji.
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold mb-1">Judul Dokumen Surat</label>
+                                    <input type="text" class="form-control form-control-sm" id="inputJudulSurat" name="judul_surat" placeholder="Contoh: SURAT KETERANGAN USAHA (Default: otomatis dari nama surat)">
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold mb-1">Kalimat Pembuka</label>
+                                    <textarea rows="2" class="form-control form-control-sm" id="inputKalimatPembuka" name="kalimat_pembuka" placeholder="Contoh: Yang bertanda tangan di bawah ini Kepala Desa Rambipuji menerangkan bahwa:"></textarea>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold mb-1">Format Kalimat Isi Surat</label>
+                                    <textarea rows="3" class="form-control form-control-sm" id="inputIsiSurat" name="isi_surat" placeholder="Contoh: Adalah benar warga penduduk Desa Rambipuji dan surat ini dibuat untuk keperluan: {keterangan}."></textarea>
+                                    <div class="mt-1">
+                                        <small class="text-muted d-block mb-1">Klik placeholder untuk menyisipkan ke isi surat:</small>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <span class="badge bg-primary text-white tag-placeholder" style="cursor:pointer;" data-tag="{nama}">{nama}</span>
+                                            <span class="badge bg-primary text-white tag-placeholder" style="cursor:pointer;" data-tag="{nik}">{nik}</span>
+                                            <span class="badge bg-primary text-white tag-placeholder" style="cursor:pointer;" data-tag="{alamat}">{alamat}</span>
+                                            <span class="badge bg-primary text-white tag-placeholder" style="cursor:pointer;" data-tag="{rt}">{rt}</span>
+                                            <span class="badge bg-primary text-white tag-placeholder" style="cursor:pointer;" data-tag="{rw}">{rw}</span>
+                                            <span class="badge bg-success text-white tag-placeholder" style="cursor:pointer;" data-tag="{keterangan}">{keterangan}</span>
+                                            <span class="badge bg-secondary text-white tag-placeholder" style="cursor:pointer;" data-tag="{status_perkawinan}">{status_perkawinan}</span>
+                                            <span class="badge bg-secondary text-white tag-placeholder" style="cursor:pointer;" data-tag="{nomor_surat}">{nomor_surat}</span>
+                                            <span class="badge bg-secondary text-white tag-placeholder" style="cursor:pointer;" data-tag="{tgl_surat}">{tgl_surat}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold mb-1">Kalimat Penutup</label>
+                                    <textarea rows="2" class="form-control form-control-sm" id="inputKalimatPenutup" name="kalimat_penutup" placeholder="Contoh: Demikian surat keterangan ini kami buat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya."></textarea>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">

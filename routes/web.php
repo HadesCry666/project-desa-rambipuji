@@ -63,17 +63,23 @@ Route::middleware(['auth', 'role:1'])->prefix('admin')->group(function () {
 
     // KARTU KELUARGA
     Route::get('master_kartukeluarga', [KartuKeluargaController::class, 'index'])->name('kartukeluarga.view');
+    Route::get('master_kartukeluarga/template', [KartuKeluargaController::class, 'templateKk'])->name('kartukeluarga.template');
+    Route::get('master_kartukeluarga/{no_kk}', [KartuKeluargaController::class, 'show'])->where('no_kk', '[0-9]+')->name('kartukeluarga.show');
+    Route::get('master_kartukeluarga/{no_kk}/detail', [KartuKeluargaController::class, 'show'])->where('no_kk', '[0-9]+');
     Route::post('master_kartukeluarga/masuk', [KartuKeluargaController::class, 'masuk'])->name('kartukeluarga.masuk');
-    Route::put('master_kartukeluarga/{no_kk}', [KartuKeluargaController::class, 'update'])->name('kartukeluarga.update');
-    Route::delete('master_kartukeluarga/{no_kk}', [KartuKeluargaController::class, 'delete'])->name('kartukeluarga.delete');
+    Route::post('master_kartukeluarga/import-kk', [KartuKeluargaController::class, 'importKk'])->name('kartukeluarga.import_kk');
+    Route::put('master_kartukeluarga/{no_kk}', [KartuKeluargaController::class, 'update'])->where('no_kk', '[0-9]+')->name('kartukeluarga.update');
+    Route::delete('master_kartukeluarga/{no_kk}', [KartuKeluargaController::class, 'delete'])->where('no_kk', '[0-9]+')->name('kartukeluarga.delete');
     Route::post('master_kartukeluarga/import', [KartuKeluargaController::class, 'import'])->name('kartukeluarga.import');
-    Route::get('get-data-kk/{no_kk}', [KartuKeluargaController::class, 'getDataKK']);
+    Route::get('get-data-kk/{no_kk}', [KartuKeluargaController::class, 'getDataKK'])->where('no_kk', '[0-9]+');
 
     // MASTER PENDUDUK
-    Route::get('master_penduduk', [PendudukController::class, 'index']);
-    Route::post('master_penduduk/masuk', [PendudukController::class, 'masuk']);
-    Route::put('master_penduduk/{nik}', [PendudukController::class, 'update']);
-    Route::delete('master_penduduk/{nik}', [PendudukController::class, 'delete'])->name('penduduk.delete');
+    Route::get('master_penduduk', [PendudukController::class, 'index'])->name('penduduk.index');
+    Route::get('master_penduduk/{nik}', [PendudukController::class, 'show'])->where('nik', '[0-9]+')->name('penduduk.show');
+    Route::get('master_penduduk/{nik}/detail', [PendudukController::class, 'show'])->where('nik', '[0-9]+');
+    Route::post('master_penduduk/masuk', [PendudukController::class, 'masuk'])->name('penduduk.masuk');
+    Route::put('master_penduduk/{nik}', [PendudukController::class, 'update'])->where('nik', '[0-9]+')->name('penduduk.update');
+    Route::delete('master_penduduk/{nik}', [PendudukController::class, 'delete'])->where('nik', '[0-9]+')->name('penduduk.delete');
 
 
     // MASTER AKUN KEPALA DUSUN
@@ -133,6 +139,7 @@ Route::middleware(['auth', 'role:3'])->prefix('sekretarisdesa')->group(function 
     // Surat Masuk
     Route::get('/suratmasuk', [SekdesSuratMasukController::class, 'index'])->name('sekdes.suratmasuk.index');
     Route::post('/suratmasuk/{id}/setuju', [SekdesSuratMasukController::class, 'setuju'])->name('sekdes.suratmasuk.setuju');
+    Route::post('/suratmasuk/bulk-setuju', [SekdesSuratMasukController::class, 'bulkSetuju'])->name('sekdes.suratmasuk.bulk-setuju');
     Route::post('/suratmasuk/{id}/tolak', [SekdesSuratMasukController::class, 'tolak'])->name('sekdes.suratmasuk.tolak');
 
     // Surat Selesai
@@ -143,10 +150,14 @@ Route::middleware(['auth', 'role:3'])->prefix('sekretarisdesa')->group(function 
 
     // Master Kartu Keluarga
     Route::get('/kartukeluarga', [SekdesKartuKeluargaController::class, 'index'])->name('sekdes.kartukeluarga.index');
+    Route::get('/kartukeluarga/{no_kk}', [SekdesKartuKeluargaController::class, 'show'])->where('no_kk', '[0-9]+')->name('sekdes.kartukeluarga.show');
+    Route::post('/kartukeluarga/masuk', [SekdesKartuKeluargaController::class, 'masuk'])->name('sekdes.kartukeluarga.masuk');
+    Route::put('/kartukeluarga/{no_kk}', [SekdesKartuKeluargaController::class, 'update'])->where('no_kk', '[0-9]+')->name('sekdes.kartukeluarga.update');
     Route::delete('/kartukeluarga/{no_kk}', [SekdesKartuKeluargaController::class, 'delete'])->name('sekdes.kartukeluarga.delete');
 
     // Master Penduduk
     Route::get('/penduduk', [SekdesPendudukController::class, 'index'])->name('sekdes.penduduk.index');
+    Route::get('/penduduk/{nik}', [SekdesPendudukController::class, 'show'])->where('nik', '[0-9]+')->name('sekdes.penduduk.show');
     Route::post('/penduduk/masuk', [SekdesPendudukController::class, 'masuk'])->name('sekdes.penduduk.masuk');
     Route::put('/penduduk/{nik}', [SekdesPendudukController::class, 'update'])->name('sekdes.penduduk.update');
     Route::delete('/penduduk/{nik}', [SekdesPendudukController::class, 'delete'])->name('sekdes.penduduk.delete');
@@ -165,19 +176,29 @@ Route::middleware(['auth', 'role:4'])->prefix('kepaladesa')->group(function () {
     // Surat Masuk
     Route::get('/suratmasuk', [KadesSuratMasukController::class, 'index'])->name('kades.suratmasuk.index');
     Route::post('/suratmasuk/{id}/setuju', [KadesSuratMasukController::class, 'setuju'])->name('kades.suratmasuk.setuju');
+    Route::post('/suratmasuk/bulk-setuju', [KadesSuratMasukController::class, 'bulkSetuju'])->name('kades.suratmasuk.bulk-setuju');
     Route::post('/suratmasuk/{id}/tolak', [KadesSuratMasukController::class, 'tolak'])->name('kades.suratmasuk.tolak');
 
     // Surat Selesai
     Route::get('/suratselesai', [KadesSuratSelesaiController::class, 'index'])->name('kades.suratselesai.index');
+    Route::get('/suratselesai/{id}/cetak', [KadesSuratSelesaiController::class, 'cetakPdf'])->name('kades.suratselesai.cetak');
 
     // Master Pengaduan — Read-Only (Kades hanya bisa melihat)
     Route::get('/pengaduan', [KadesPengaduanController::class, 'index'])->name('kades.pengaduan.index');
 
     // Master Kartu Keluarga
     Route::get('/kartukeluarga', [KadesKartuKeluargaController::class, 'index'])->name('kades.kartukeluarga.index');
+    Route::get('/kartukeluarga/{no_kk}', [KadesKartuKeluargaController::class, 'show'])->where('no_kk', '[0-9]+')->name('kades.kartukeluarga.show');
+    Route::post('/kartukeluarga/masuk', [KadesKartuKeluargaController::class, 'masuk'])->name('kades.kartukeluarga.masuk');
+    Route::put('/kartukeluarga/{no_kk}', [KadesKartuKeluargaController::class, 'update'])->where('no_kk', '[0-9]+')->name('kades.kartukeluarga.update');
+    Route::delete('/kartukeluarga/{no_kk}', [KadesKartuKeluargaController::class, 'delete'])->where('no_kk', '[0-9]+')->name('kades.kartukeluarga.delete');
 
     // Master Penduduk
     Route::get('/penduduk', [KadesPendudukController::class, 'index'])->name('kades.penduduk.index');
+    Route::get('/penduduk/{nik}', [KadesPendudukController::class, 'show'])->where('nik', '[0-9]+')->name('kades.penduduk.show');
+    Route::post('/penduduk/masuk', [KadesPendudukController::class, 'masuk'])->name('kades.penduduk.masuk');
+    Route::put('/penduduk/{nik}', [KadesPendudukController::class, 'update'])->where('nik', '[0-9]+')->name('kades.penduduk.update');
+    Route::delete('/penduduk/{nik}', [KadesPendudukController::class, 'delete'])->where('nik', '[0-9]+')->name('kades.penduduk.delete');
 
 });
 
@@ -190,6 +211,7 @@ Route::middleware(['auth', 'role:2'])->prefix('kepaladusun')->group(function () 
     // Surat Masuk (Diajukan)
     Route::get('/suratmasuk', [KadusSuratMasukController::class, 'index'])->name('kadus.suratmasuk.index');
     Route::post('/suratmasuk/{id}/setuju', [KadusSuratMasukController::class, 'setuju'])->name('kadus.suratmasuk.setuju');
+    Route::post('/suratmasuk/bulk-setuju', [KadusSuratMasukController::class, 'bulkSetuju'])->name('kadus.suratmasuk.bulk-setuju');
     Route::post('/suratmasuk/{id}/tolak', [KadusSuratMasukController::class, 'tolak'])->name('kadus.suratmasuk.tolak');
 
     // Tambah Pengajuan oleh Kepala Dusun atas nama Warga

@@ -8,6 +8,7 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use App\Models\master_kartukeluarga;
 use App\Models\master_penduduk;
 use Carbon\Carbon;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use Illuminate\Support\Facades\DB;
 use Exception;
 
@@ -20,6 +21,45 @@ class PendudukImport implements ToCollection, WithHeadingRow
         return $this->errors;
     }
 
+    protected function digits($value): string
+    {
+        $value = trim((string) $value);
+        if (preg_match('/^\d+\.0+$/', $value)) {
+            $value = substr($value, 0, strpos($value, '.'));
+        }
+
+        return preg_replace('/\D/', '', $value);
+    }
+
+    protected function parseTanggalLahir($value): ?string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+
+        if (is_numeric($value) && (float) $value > 0) {
+            try {
+                return ExcelDate::excelToDateTimeObject((float) $value)->format('Y-m-d');
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+
+        $value = trim((string) $value);
+        if (!preg_match('/^(\\d{1,2})[|\\/](\\d{1,2})[|\\/](\\d{4})$/', $value, $parts)) {
+            return null;
+        }
+
+        $day = (int) $parts[1];
+        $month = (int) $parts[2];
+        $year = (int) $parts[3];
+        if (!checkdate($month, $day, $year)) {
+            return null;
+        }
+
+        return sprintf('%04d-%02d-%02d', $year, $month, $day);
+    }
+
     public function collection(Collection $rows)
     {
         DB::transaction(function () use ($rows) {
@@ -27,10 +67,29 @@ class PendudukImport implements ToCollection, WithHeadingRow
             foreach ($rows as $index => $row) {
 
                 $baris = $index + 2; // Baris 1 adalah header Excel
+                $errorCountBeforeRow = count($this->errors);
 
                 // =================== VALIDASI NOMOR KK ===================
 
-                $noKK = preg_replace('/\D/', '', trim($row['nomor_kk'] ?? ''));
+                $row = $row->toArray();
+                if (count($row) !== 12) {
+                    $this->errors[] = "Baris {$baris}: Template harus berisi tepat 12 kolom sesuai format import KK.";
+                    continue;
+                }
+                $values = array_values($row);
+                $noKK = $this->digits($values[2] ?? $row['nomor_kk'] ?? '');
+                $row['kecamatan'] = $values[0] ?? $row['kecamatan'] ?? '';
+                $row['kelurahan'] = $values[1] ?? $row['kelurahan'] ?? '';
+                $row['nomor_kk'] = $noKK;
+                $row['nomor_ktp'] = $values[3] ?? $row['nomor_ktp'] ?? '';
+                $row['nama'] = $values[4] ?? $row['nama'] ?? '';
+                $row['tempat_lahir'] = $values[5] ?? $row['tempat_lahir'] ?? '';
+                $row['tanggal_lahir'] = $values[6] ?? $row['tanggal_lahir'] ?? '';
+                $row['sts_kawin'] = $values[7] ?? $row['sts_kawin'] ?? '';
+                $row['kelamin'] = $values[8] ?? $row['kelamin'] ?? '';
+                $row['alamat'] = $values[9] ?? $row['alamat'] ?? '';
+                $row['rt'] = $values[10] ?? $row['rt'] ?? '';
+                $row['rw'] = $values[11] ?? $row['rw'] ?? '';
 
                 if (empty($noKK)) {
                     $this->errors[] = "Baris {$baris}: Nomor KK kosong.";
@@ -40,7 +99,7 @@ class PendudukImport implements ToCollection, WithHeadingRow
 
                 // =================== VALIDASI NIK / KTP ===================
 
-                $nik = preg_replace('/\D/', '', trim($row['nomor_ktp'] ?? ''));
+                $nik = $this->digits($row['nomor_ktp'] ?? '');
 
                 if (empty($nik)) {
                     $this->errors[] = "Baris {$baris}: Nomor KTP kosong.";
@@ -59,16 +118,14 @@ class PendudukImport implements ToCollection, WithHeadingRow
                 $tanggalLahir = null;
 
                 if (!empty($row['tanggal_lahir'])) {
-                    try {
-                        $tanggal = str_replace('|', '/', trim($row['tanggal_lahir']));
-                        $tanggalLahir = Carbon::createFromFormat('d/m/Y', $tanggal)->format('Y-m-d');
-                    } catch (\Exception $e) {
-                        $this->errors[] = "Baris {$baris}: Format tanggal lahir tidak valid.";
+                    $tanggalLahir = $this->parseTanggalLahir($row['tanggal_lahir']);
+                    if ($tanggalLahir === null) {
+                        $this->errors[] = "Baris {$baris}: Tanggal lahir tidak valid. Gunakan format dd|mm|yyyy, contoh 25|12|1990.";
                     }
                 }
 
-                // Jika ada error pada baris ini atau baris sebelumnya, lanjut kumpulkan error tanpa query DB
-                if (!empty($this->errors)) {
+                // Jika validasi baris ini gagal, jangan simpan baris yang gagal.
+                if (count($this->errors) > $errorCountBeforeRow) {
                     continue;
                 }
 
@@ -87,17 +144,15 @@ class PendudukImport implements ToCollection, WithHeadingRow
                             $dusunFormatted = ucwords(strtolower($extractedDusun));
 
                             // 3. Mapping untuk penyesuaian nama resmi yang benar (pakai spasi)
-                            $mapDusun = [
-                                'Gudangrejo'  => 'Gudang Rejo',
-                                'Krajanbarat' => 'Krajan Barat',
-                                'Krajantimur' => 'Krajan Timur',
-                                'Kidulpasar'  => 'Kidul Pasar',
-                                'Gudangkarang'=> 'Gudang Karang',
-                                'Curahancar'  => 'Curah Ancar',
-                                'Kaliputih'   => 'Kaliputih',
-                                'Kali Putih'  => 'Kaliputih'
-
-                                // Tambahkan pasangan dusun lainnya jika ada variasi tanpa spasi
+                           $mapDusun = [
+                                'Gudangrejo'   => 'Gudang Rejo',
+                                'Krajanbarat'  => 'Krajan Barat',
+                                'Krajantimur'  => 'Krajan Timur',
+                                'Kidulpasar'   => 'Kidul Pasar',
+                                'Gudangkarang' => 'Gudang Karang',
+                                'Curahancar'   => 'Curah Ancar',
+                                'Kaliputih'    => 'Kaliputih',
+                                'Kali Putih'   => 'Kaliputih',
                             ];
 
                             // 4. Jika terdeteksi tanpa spasi, ubah ke nama baku. Jika tidak, gunakan nama asli hasil ekstraksi
@@ -111,18 +166,44 @@ class PendudukImport implements ToCollection, WithHeadingRow
 
                 // =================== FORMATTING DATA ===================
 
-                $jenisKelamin = match (strtoupper(trim($row['kelamin'] ?? ''))) {
-                    'L' => 'Laki-laki',
-                    'P' => 'Perempuan',
-                    default => null,
-                };
+                $jenisKelamin = null;
+                $kelamin = strtoupper(trim($row['kelamin'] ?? ''));
+                
+                switch ($kelamin) {
+                    case 'L':
+                        $jenisKelamin = 'Laki-laki';
+                        break;
+                
+                    case 'P':
+                        $jenisKelamin = 'Perempuan';
+                        break;
+                
+                    default:
+                        $jenisKelamin = null;
+                        break;
+                }
 
-                $statusPerkawinan = match (strtoupper(trim($row['sts_kawin'] ?? ''))) {
-                    'B' => 'Belum Kawin',
-                    'S' => 'Kawin',
-                    'P' => 'Cerai',
-                    default => null,
-                };
+
+                $statusPerkawinan = null;
+$stsKawin = strtoupper(trim($row['sts_kawin'] ?? ''));
+
+switch ($stsKawin) {
+    case 'B':
+        $statusPerkawinan = 'Belum Kawin';
+        break;
+
+    case 'S':
+        $statusPerkawinan = 'Kawin';
+        break;
+
+    case 'P':
+        $statusPerkawinan = 'Cerai';
+        break;
+
+    default:
+        $statusPerkawinan = null;
+        break;
+}
 
                 $nama = ucwords(strtolower(trim($row['nama'])));
                 $tempatLahir = ucwords(strtolower(trim($row['tempat_lahir'] ?? '')));

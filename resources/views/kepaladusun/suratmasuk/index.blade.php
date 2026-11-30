@@ -15,6 +15,13 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
 .table-modern tbody td{padding:13px 16px!important;vertical-align:middle!important;border-top:1px solid #f1f5f9!important;font-size:.875rem!important}
 .btn-rounded{border-radius:30px!important}
 .badge-diajukan{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-weight:600;padding:5px 12px;border-radius:20px;font-size:.78rem}
+/* Bulk action toolbar Kadus (satu design system dengan Sekdes & Kades) */
+.bulk-toolbar{background:#fff!important;border:1px solid #bbf7d0!important;border-left:4px solid #198754!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(25,135,84,.10)!important}
+.bulk-toolbar .bulk-icon{width:34px;height:34px;border-radius:50%;background:#198754;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.bulk-toolbar .bulk-count-badge{background:#198754;color:#fff;border-radius:20px;padding:2px 12px;font-weight:700;font-size:.85rem}
+.bulk-toolbar:not(.d-none){animation:bulkSlideIn .25s ease}
+@keyframes bulkSlideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:576px){.bulk-toolbar .btn{padding-left:.75rem!important;padding-right:.75rem!important}}
 </style>
 @endpush
 
@@ -52,10 +59,25 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                 </form>
             </div>
             <div class="card-body">
+                <div id="bulkBarKadus" class="bulk-toolbar d-none align-items-center justify-content-between flex-wrap gap-2 py-2 px-3 mb-3" role="toolbar" aria-label="Bulk approval toolbar">
+                    <span class="d-flex align-items-center gap-2">
+                        <span class="bulk-icon" style="margin-right: 4px"><i class="bi bi-check2-circle"></i></span>
+                        <span class="fw-bold text-dark"><span id="bulkCountKadus" class="bulk-count-badge">0</span> Surat Dipilih</span>
+                    </span>
+                    <span class="d-flex gap-2">
+                        <button type="button" id="btnBulkClearKadus" class="btn btn-sm btn-outline-secondary btn-rounded px-3"><i class="bi bi-x-circle" style="margin-right: 4px"></i>Batalkan Pilihan</button>
+                        <button type="button" id="btnBulkApproveKadus" class="btn btn-sm btn-success btn-rounded px-3 fw-semibold"><i class="bi bi-check-all" style="margin-right: 4px"></i>Setujui yang Dipilih</button>
+                    </span>
+                </div>
+                <form id="bulkFormKadus" action="{{ route('kadus.suratmasuk.bulk-setuju') }}" method="POST">
+                    @csrf
+                    <div id="bulkIdsKadus"></div>
+                </form>
                 <div class="table-responsive">
                     <table class="table table-modern w-100" id="tableKadus">
                         <thead>
                             <tr>
+                                <th class="text-center align-middle" style="width:38px"><input type="checkbox" id="checkAllKadus" class="form-check-input m-0" title="Pilih semua"></th>
                                 <th class="text-center" style="width:50px">No</th>
                                 <th class="">Nama Pemohon</th>
                                 {{-- <th class="text-center">NIK</th> --}}
@@ -68,6 +90,7 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                         <tbody>
                             @forelse($datapengajuan as $i => $r)
                             <tr>
+                                <td class="text-center align-middle"><input type="checkbox" class="form-check-input row-check-kadus m-0" value="{{ $r->id_pengajuan }}"></td>
                                 <td class="text-center fw-bold text-muted">{{ $loop->iteration }}</td>
                                 <td class="">
                                     <div class="fw-semibold">
@@ -114,7 +137,7 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold">Detail Pengajuan</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
             </div>
             
             <div class="modal-body p-4">
@@ -249,7 +272,7 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                 <!-- Header -->
                 <div class="modal-header rounded-top-4 py-3 px-4">
                     <h5 class="modal-title fw-bold">Tolak Pengajuan Surat</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                 </div>
 
                 <!-- Body dengan padding rapat (pb-2) -->
@@ -295,11 +318,126 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
 <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 <script>
 $(document).ready(function () {
-    $('#tableKadus').DataTable({
-        language: { url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/id.json' },
-        pageLength: 10, responsive: true,
-        columnDefs: [{ orderable: false, targets: 6 }]
+    if ($('#tableKadus').length && $('#tableKadus tbody tr').length) {
+        try {
+            $('#tableKadus').DataTable({
+                language: { url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/id.json' },
+                pageLength: 10, responsive: true,
+                columnDefs: [{ orderable: false, targets: [0, 7] }]
+            });
+        } catch (e) { console.warn('DataTable init skipped:', e); }
+    }
+
+    var $checkAll = $('#checkAllKadus');
+    var $bar = $('#bulkBarKadus');
+    var isProcessingKadus = false;
+    function selectedIdsKadus() {
+        return $('.row-check-kadus:checked').map(function () { return $(this).val(); }).get();
+    }
+    function refreshBulkKadus() {
+        var checked = selectedIdsKadus();
+        $('#bulkCountKadus').text(checked.length);
+        if (checked.length > 0) {
+            $bar.removeClass('d-none').addClass('d-flex');
+        } else {
+            $bar.addClass('d-none').removeClass('d-flex');
+        }
+        var total = $('.row-check-kadus').length;
+        $checkAll.prop('checked', total > 0 && checked.length === total);
+    }
+    $checkAll.on('change', function () {
+        $('.row-check-kadus').prop('checked', $(this).is(':checked'));
+        refreshBulkKadus();
     });
+    $(document).on('change', '.row-check-kadus', refreshBulkKadus);
+    $('#btnBulkClearKadus').on('click', function () {
+        $('.row-check-kadus').prop('checked', false);
+        refreshBulkKadus();
+    });
+    function csrfTokenKadus() {
+        var $input = $('#bulkFormKadus input[name="_token"]');
+        return $input.length ? $input.val() : '';
+    }
+    function submitBulkFormKadus(ids) {
+        var $box = $('#bulkIdsKadus').empty();
+        ids.forEach(function (id) { $box.append($('<input>', {type: 'hidden', name: 'ids[]', value: id})); });
+        $('#bulkFormKadus').submit();
+    }
+    function processBulkKadus(ids) {
+        isProcessingKadus = true;
+        Swal.fire({
+            title: 'Memproses...',
+            text: 'Mohon tunggu, ' + ids.length + ' surat sedang diproses.',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            didOpen: function () { Swal.showLoading(); },
+            customClass: { popup: 'rounded-4' }
+        });
+        var formData = new FormData();
+        formData.append('_token', csrfTokenKadus());
+        ids.forEach(function (id) { formData.append('ids[]', id); });
+        $.ajax({
+            url: $('#bulkFormKadus').attr('action'),
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            dataType: 'json',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        }).done(function (data) {
+            isProcessingKadus = false;
+            if (data && data.status === 'success') {
+                var count = (data.approved && data.approved.length) || ids.length;
+                Swal.fire({
+                    title: 'Berhasil!',
+                    text: count + ' surat berhasil disetujui.',
+                    icon: 'success',
+                    confirmButtonColor: '#198754',
+                    confirmButtonText: 'OK',
+                    customClass: { popup: 'rounded-4' }
+                }).then(function () { location.reload(); });
+            } else {
+                showBulkErrorKadus((data && data.message) || '');
+            }
+        }).fail(function (xhr) {
+            isProcessingKadus = false;
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) || '';
+            showBulkErrorKadus(msg);
+        });
+    }
+    function showBulkErrorKadus(msg) {
+        Swal.fire({
+            title: 'Gagal!',
+            text: msg || 'Surat yang dipilih tidak dapat diproses. Silakan coba kembali.',
+            icon: 'error',
+            confirmButtonColor: '#dc3545',
+            confirmButtonText: 'OK',
+            customClass: { popup: 'rounded-4' }
+        });
+    }
+    $('#btnBulkApproveKadus').on('click', function () {
+        if (isProcessingKadus) return;
+        var ids = selectedIdsKadus();
+        if (!ids.length) return;
+        if (typeof Swal === 'undefined') {
+            submitBulkFormKadus(ids);
+            return;
+        }
+        Swal.fire({
+            title: 'Setujui Surat yang Dipilih?',
+            html: '<b>' + ids.length + ' surat</b> yang dipilih akan diproses untuk persetujuan.<br>Pastikan surat yang dipilih sudah benar.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#198754',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, Setujui',
+            cancelButtonText: 'Batal',
+            customClass: { popup: 'rounded-4' }
+        }).then(function (result) {
+            if (result.isConfirmed) processBulkKadus(ids);
+        });
+    });
+    refreshBulkKadus();
 });
 </script>
 

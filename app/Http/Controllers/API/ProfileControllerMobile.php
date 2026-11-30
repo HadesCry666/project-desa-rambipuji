@@ -20,41 +20,80 @@ class ProfileControllerMobile extends Controller
      */
     public function index(Request $request)
     {
-        $nik = $request->user()->nik;
+        try {
+            $nik = $request->user()->nik;
 
-        $profil = DB::table('master_penduduks')
-            ->leftJoin('master_akun', 'master_penduduks.nik', '=', 'master_akun.nik')
-            ->select(
-                'master_penduduks.no_kk',
-                'master_penduduks.nik',
-                'master_penduduks.nama_lengkap',
-                'master_akun.no_hp',
-                'master_akun.email',
-                'master_akun.foto_profil',
-            )
-            ->where('master_penduduks.nik', $nik)
-            ->first();
+            $profil = DB::table('master_penduduks')
+                ->leftJoin('master_akun', 'master_penduduks.nik', '=', 'master_akun.nik')
+                ->leftJoin('master_kartukeluargas', 'master_penduduks.no_kk', '=', 'master_kartukeluargas.no_kk')
+                ->select(
+                    'master_penduduks.no_kk',
+                    'master_penduduks.nik',
+                    'master_penduduks.nama_lengkap',
+                    'master_kartukeluargas.alamat',
+                    'master_kartukeluargas.rt',
+                    'master_kartukeluargas.rw',
+                    'master_kartukeluargas.dusun',
+                    'master_akun.no_hp',
+                    'master_akun.email',
+                    'master_akun.foto_profil'
+                )
+                ->where('master_penduduks.nik', $nik)
+                ->first();
 
-        if (!$profil) {
+            if (!$profil) {
+                // Fallback cari di master_akun saja
+                $akun = DB::table('master_akun')->where('nik', $nik)->first();
+                return response()->json([
+                    'status' => 'success',
+                    'data'   => [
+                        'no_kk'        => '',
+                        'nik'          => $nik,
+                        'nama_lengkap' => $akun->nama ?? 'Pengguna',
+                        'dusun'        => '-',
+                        'alamat'       => '',
+                        'rt'           => '',
+                        'rw'           => '',
+                        'no_hp'        => $akun->no_hp ?? '',
+                        'email'        => $akun->email ?? '',
+                        'foto_profil'  => asset('storage/foto_profil/default.jpg'),
+                    ],
+                ]);
+            }
+
+            $dusun = $profil->dusun ?? null;
+            if (empty($dusun)) {
+                try {
+                    $dusunRow = DB::table('master_dusun')->where('nik', $nik)->first();
+                    if ($dusunRow && !empty($dusunRow->nama_dusun)) {
+                        $dusun = $dusunRow->nama_dusun;
+                    }
+                } catch (\Throwable $e) {}
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'data'   => [
+                    'no_kk'        => $profil->no_kk ?? '',
+                    'nik'          => $profil->nik ?? '',
+                    'nama_lengkap' => $profil->nama_lengkap ?? '',
+                    'dusun'        => $dusun ?: '-',
+                    'alamat'       => $profil->alamat ?? '',
+                    'rt'           => $profil->rt ?? '',
+                    'rw'           => $profil->rw ?? '',
+                    'no_hp'        => $profil->no_hp ?? '',
+                    'email'        => $profil->email ?? '',
+                    'foto_profil'  => !empty($profil->foto_profil)
+                        ? asset('storage/foto_profil/' . $profil->foto_profil)
+                        : asset('storage/foto_profil/default.jpg'),
+                ],
+            ]);
+        } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Data profil tidak ditemukan.',
-            ], 404);
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ], 500);
         }
-
-        return response()->json([
-            'status' => 'success',
-            'data'   => [
-                'no_kk'        => $profil->no_kk,
-                'nik'          => $profil->nik,
-                'nama_lengkap' => $profil->nama_lengkap,
-                'no_hp'        => $profil->no_hp,
-                'email'        => $profil->email,
-                'foto_profil'  => $profil->foto_profil
-                    ? asset('storage/foto_profil/' . $profil->foto_profil)
-                    : asset('storage/foto_profil/default.jpg'),
-            ],
-        ]);
     }
 
     /**
@@ -63,36 +102,108 @@ class ProfileControllerMobile extends Controller
      */
     public function getByNik(Request $request)
     {
-        $nik = $request->user()->nik;
+        try {
+            $nik = $request->user()->nik;
 
-        $user = master_penduduk::where('nik', $nik)->first();
+            $user = DB::table('master_penduduks')
+                ->leftJoin('master_kartukeluargas', 'master_penduduks.no_kk', '=', 'master_kartukeluargas.no_kk')
+                ->select(
+                    'master_penduduks.nik',
+                    'master_penduduks.nama_lengkap',
+                    'master_penduduks.no_kk',
+                    'master_penduduks.jenis_kelamin',
+                    'master_penduduks.tempat_lahir',
+                    'master_penduduks.tanggal_lahir',
+                    'master_penduduks.agama',
+                    'master_penduduks.pendidikan',
+                    'master_penduduks.pekerjaan',
+                    'master_penduduks.golongan_darah',
+                    'master_penduduks.status_perkawinan',
+                    'master_penduduks.status_keluarga',
+                    'master_penduduks.kewarganegaraan',
+                    'master_kartukeluargas.alamat',
+                    'master_kartukeluargas.rt',
+                    'master_kartukeluargas.rw',
+                    'master_kartukeluargas.dusun'
+                )
+                ->where('master_penduduks.nik', $nik)
+                ->first();
 
-        if (!$user) {
+            if (!$user) {
+                // Fallback: jika NIK belum ada di master_penduduks
+                $akun = DB::table('master_akun')->where('nik', $nik)->first();
+                return response()->json([
+                    'status' => 'success',
+                    'data'   => [
+                        'nama'           => $akun->nama ?? 'Pengguna',
+                        'nama_lengkap'   => $akun->nama ?? 'Pengguna',
+                        'nik'            => $nik,
+                        'no_kk'          => '',
+                        'dusun'          => '-',
+                        'tempatLahir'    => '',
+                        'tempat_lahir'   => '',
+                        'tanggalLahir'   => '',
+                        'tanggal_lahir'  => '',
+                        'golDarah'       => '',
+                        'golongan_darah' => '',
+                        'jk'             => '',
+                        'jenis_kelamin'  => '',
+                        'alamat'         => '',
+                        'rt'             => '',
+                        'rw'             => '',
+                        'kewarganegaraan'=> '',
+                        'agama'          => '',
+                        'statusKeluarga' => '',
+                        'status_keluarga'=> '',
+                        'pekerjaan'      => '',
+                        'pendidikan'     => '',
+                    ],
+                ]);
+            }
+
+            $dusun = $user->dusun ?? null;
+            if (empty($dusun)) {
+                try {
+                    $dusunRow = DB::table('master_dusun')->where('nik', $nik)->first();
+                    if ($dusunRow && !empty($dusunRow->nama_dusun)) {
+                        $dusun = $dusunRow->nama_dusun;
+                    }
+                } catch (\Throwable $e) {}
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'data'   => [
+                    'nama'           => $user->nama_lengkap ?? '',
+                    'nama_lengkap'   => $user->nama_lengkap ?? '',
+                    'nik'            => $user->nik ?? '',
+                    'no_kk'          => $user->no_kk ?? '',
+                    'dusun'          => $dusun ?: '-',
+                    'tempatLahir'    => $user->tempat_lahir ?? '',
+                    'tempat_lahir'   => $user->tempat_lahir ?? '',
+                    'tanggalLahir'   => $user->tanggal_lahir ?? '',
+                    'tanggal_lahir'  => $user->tanggal_lahir ?? '',
+                    'golDarah'       => $user->golongan_darah ?? '',
+                    'golongan_darah' => $user->golongan_darah ?? '',
+                    'jk'             => $user->jenis_kelamin ?? '',
+                    'jenis_kelamin'  => $user->jenis_kelamin ?? '',
+                    'alamat'         => $user->alamat ?? '',
+                    'rt'             => $user->rt ?? '',
+                    'rw'             => $user->rw ?? '',
+                    'kewarganegaraan'=> $user->kewarganegaraan ?? '',
+                    'agama'          => $user->agama ?? '',
+                    'statusKeluarga' => $user->status_keluarga ?? '',
+                    'status_keluarga'=> $user->status_keluarga ?? '',
+                    'pekerjaan'      => $user->pekerjaan ?? '',
+                    'pendidikan'     => $user->pendidikan ?? '',
+                ],
+            ]);
+        } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Data kependudukan tidak ditemukan.',
-            ], 404);
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ], 500);
         }
-
-        return response()->json([
-            'status' => 'success',
-            'data'   => [
-                'nama'           => $user->nama_lengkap,
-                'nik'            => $user->nik,
-                'no_kk'          => $user->no_kk,
-                'tempatLahir'    => $user->tempat_lahir,
-                'tanggalLahir'   => $user->tanggal_lahir,
-                'golDarah'       => $user->golongan_darah,
-                'jk'             => $user->jenis_kelamin,
-                'kewarganegaraan'=> $user->kewarganegaraan,
-                'agama'          => $user->agama,
-                'statusKeluarga' => $user->status_keluarga,
-                'pekerjaan'      => $user->pekerjaan,
-                'pendidikan'     => $user->pendidikan,
-                'namaAyah'       => $user->nama_ayah,
-                'namaIbu'        => $user->nama_ibu,
-            ],
-        ]);
     }
 
     /**

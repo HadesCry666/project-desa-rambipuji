@@ -170,7 +170,7 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
                                         class="form-control rounded-3"
                                         id="no_registrasi"
                                         name="no_registrasi"
-                                        value="{{ $noRegistrasi }}"
+                                        value="{{ old('no_registrasi', $noRegistrasi) }}"
                                         readonly
                                     >
 
@@ -365,157 +365,224 @@ body,.main-content{font-family:'Poppins','Plus Jakarta Sans',sans-serif!importan
 @push('scripts')
 <script>
     const inputFoto = document.getElementById('inputFoto');
-        const previewContainer = document.getElementById('previewContainer');
+const previewContainer = document.getElementById('previewContainer');
 
-        let selectedFiles = [];
+let selectedFiles = [];
 
-        // ===============================
-        // PILIH FILE
-        // ===============================
-        inputFoto.addEventListener('change', function () {
 
-            const newFiles = Array.from(this.files);
+// =====================================================
+// PILIH FILE
+// =====================================================
+inputFoto.addEventListener('change', function () {
 
-            newFiles.forEach(file => {
+    const newFiles = Array.from(this.files);
+    const maxSize = 2 * 1024 * 1024; // 2 MB
 
-                // Cek file duplikat
-                const alreadyExists = selectedFiles.some(existingFile =>
-                    existingFile.name === file.name &&
-                    existingFile.size === file.size &&
-                    existingFile.lastModified === file.lastModified
-                );
+    let fileDitolak = [];
+    let fileDuplikat = [];
+    let maksimalTercapai = false;
 
-                // Maksimal 8 file
-                if (!alreadyExists && selectedFiles.length < 8) {
-                    selectedFiles.push(file);
-                }
-
-            });
-
-            // Update input file
-            updateFileInput();
-
-            // Tampilkan preview
-            renderPreview();
-        });
-
+    // Proses setiap file yang dipilih
+    newFiles.forEach(file => {
 
         // ===============================
-        // UPDATE INPUT FILE
+        // CEK UKURAN FILE
         // ===============================
-        function updateFileInput() {
-
-            const dataTransfer = new DataTransfer();
-
-            selectedFiles.forEach(file => {
-                dataTransfer.items.add(file);
-            });
-
-            inputFoto.files = dataTransfer.files;
+        if (file.size > maxSize) {
+            fileDitolak.push(file.name);
+            return;
         }
 
-
         // ===============================
-        // PREVIEW
+        // CEK DUPLIKAT
         // ===============================
-        function renderPreview() {
+        const alreadyExists = selectedFiles.some(existingFile =>
+            existingFile.name === file.name &&
+            existingFile.size === file.size &&
+            existingFile.lastModified === file.lastModified
+        );
 
-            previewContainer.innerHTML = '';
-
-            selectedFiles.forEach((file, index) => {
-
-                const reader = new FileReader();
-
-                reader.onload = function (e) {
-
-                    const col = document.createElement('div');
-
-                    col.className = 'col-6 col-sm-4 col-md-3';
-
-                    col.innerHTML = `
-                        <div class="preview-card position-relative">
-
-                            <span class="badge-index">
-                                Foto ${index + 1}
-                            </span>
-
-                            <button
-                                type="button"
-                                class="btn btn-danger btn-sm btn-remove-foto"
-                                data-index="${index}"
-                                style="
-                                    position:absolute;
-                                    top:6px;
-                                    right:6px;
-                                    width:28px;
-                                    height:28px;
-                                    padding:0;
-                                    border-radius:50%;
-                                    z-index:10;
-                                "
-                                title="Hapus foto">
-
-                                <i class="bi bi-x"></i>
-
-                            </button>
-
-                            <img
-                                src="${e.target.result}"
-                                alt="Preview Foto ${index + 1}"
-                                class="img-fluid"
-                            >
-
-                            <div class="p-2 text-truncate small text-muted text-center bg-white border-top">
-                                ${file.name}
-                            </div>
-
-                        </div>
-                    `;
-
-                    previewContainer.appendChild(col);
-                };
-
-                reader.readAsDataURL(file);
-            });
+        if (alreadyExists) {
+            fileDuplikat.push(file.name);
+            return;
         }
 
+        // ===============================
+        // CEK MAKSIMAL 8 FILE
+        // ===============================
+        if (selectedFiles.length >= 8) {
+            maksimalTercapai = true;
+            return;
+        }
 
         // ===============================
-        // HAPUS FOTO
+        // TAMBAHKAN FILE VALID
         // ===============================
-        previewContainer.addEventListener('click', function (e) {
+        selectedFiles.push(file);
+    });
 
-            const button = e.target.closest('.btn-remove-foto');
 
-            if (!button) {
-                return;
-            }
+    // ===============================
+    // UPDATE INPUT
+    // ===============================
+    updateFileInput();
 
-            e.preventDefault();
-            e.stopPropagation();
 
-            const index = parseInt(button.dataset.index);
+    // ===============================
+    // TAMPILKAN PREVIEW
+    // ===============================
+    renderPreview();
 
-            // Hapus dari array
-            selectedFiles.splice(index, 1);
 
-            // Update input
-            updateFileInput();
+    // ===============================
+    // ALERT FILE > 2 MB
+    // ===============================
+    if (fileDitolak.length > 0) {
 
-            // Render ulang preview
-            renderPreview();
+        Swal.fire({
+            icon: 'warning',
+            html: `
+                File berikut lebih dari <strong>2 MB</strong>:
+                <br><br>
+                <strong>${fileDitolak.join('<br>')}</strong>
+                
+            `
         });
+    }
 
 
-        // ===============================
-        // CEK SEBELUM SUBMIT
-        // ===============================
-        document.querySelector('form').addEventListener('submit', function () {
+    // ===============================
+    // ALERT MAKSIMAL 8
+    // ===============================
+    if (maksimalTercapai) {
 
-            // Pastikan input berisi semua file terakhir
-            updateFileInput();
-
+        Swal.fire({
+            icon: 'warning',
+            title: 'Maksimal 8 File',
+            text: 'Anda hanya dapat mengupload maksimal 8 file.'
         });
+    }
+});
+
+
+// =====================================================
+// UPDATE INPUT FILE
+// =====================================================
+function updateFileInput() {
+
+    const dataTransfer = new DataTransfer();
+
+    selectedFiles.forEach(file => {
+        dataTransfer.items.add(file);
+    });
+
+    inputFoto.files = dataTransfer.files;
+}
+
+
+// =====================================================
+// RENDER PREVIEW
+// =====================================================
+function renderPreview() {
+
+    previewContainer.innerHTML = '';
+
+    selectedFiles.forEach((file, index) => {
+
+        const reader = new FileReader();
+
+        reader.onload = function (e) {
+
+            const col = document.createElement('div');
+
+            col.className = 'col-6 col-sm-4 col-md-3';
+
+            col.innerHTML = `
+                <div class="preview-card position-relative">
+
+                    <span class="badge-index">
+                        Foto ${index + 1}
+                    </span>
+
+                    <button
+                        type="button"
+                        class="btn btn-danger btn-sm btn-remove-foto"
+                        data-index="${index}"
+                        style="
+                            position:absolute;
+                            top:6px;
+                            right:6px;
+                            width:28px;
+                            height:28px;
+                            padding:0;
+                            border-radius:50%;
+                            z-index:10;
+                        "
+                        title="Hapus foto">
+
+                        <i class="bi bi-x"></i>
+
+                    </button>
+
+                    <img
+                        src="${e.target.result}"
+                        alt="Preview Foto ${index + 1}"
+                        class="img-fluid"
+                    >
+
+                    <div class="p-2 text-truncate small text-muted text-center bg-white border-top">
+                        ${file.name}
+                    </div>
+
+                </div>
+            `;
+
+            previewContainer.appendChild(col);
+        };
+
+        reader.onerror = function () {
+
+            console.error('Gagal membaca file:', file.name);
+
+        };
+
+        reader.readAsDataURL(file);
+    });
+}
+
+
+// =====================================================
+// HAPUS FOTO
+// =====================================================
+previewContainer.addEventListener('click', function (e) {
+
+    const button = e.target.closest('.btn-remove-foto');
+
+    if (!button) {
+        return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const index = parseInt(button.dataset.index);
+
+    selectedFiles.splice(index, 1);
+
+    updateFileInput();
+
+    renderPreview();
+});
+
+
+// =====================================================
+// SEBELUM SUBMIT
+// =====================================================
+document.querySelector('form').addEventListener('submit', function () {
+
+    updateFileInput();
+
+});
 
 $('#id_surat').on('change', function () {
     const namaSurat = $('#id_surat option:selected')
@@ -575,12 +642,7 @@ $(document).ready(function () {
     }
 });
 // =====================================================
-
 $('#nik').on('change', function () {
-    console.log('================================');
-    console.log('CHANGE NIK BERHASIL');
-    console.log('NIK:', $(this).val());
-    console.log('================================');
 
     const nik = $(this).val();
 
@@ -592,8 +654,6 @@ $('#nik').on('change', function () {
 
     let url = "{{ route('pengajuan.tambah.dusun', ':nik') }}";
     url = url.replace(':nik', encodeURIComponent(nik));
-
-    console.log('URL AJAX:', url);
 
     $.ajax({
         url: url,
@@ -608,25 +668,22 @@ $('#nik').on('change', function () {
                 return;
             }
 
-            // Ambil nomor registrasi saat ini
             let noRegistrasi = $('#no_registrasi').val();
 
-            console.log(
-                'No Registrasi sebelum:',
-                noRegistrasi
-            );
+            console.log('No Registrasi sebelum:', noRegistrasi);
 
-            // Pecah nomor registrasi
+            if (!noRegistrasi) {
+                console.error('Nomor registrasi kosong');
+                return;
+            }
+
             let parts = noRegistrasi.split('/');
 
             if (parts.length === 5) {
 
-                parts[2] =
-                    '2006.' + response.nomor_dusun;
+                parts[2] = '2006.' + response.nomor_dusun;
 
-                $('#no_registrasi').val(
-                    parts.join('/')
-                );
+                $('#no_registrasi').val(parts.join('/'));
 
                 console.log(
                     'No Registrasi sesudah:',
@@ -653,8 +710,7 @@ $('#nik').on('change', function () {
             Swal.fire({
                 icon: 'error',
                 title: 'Gagal',
-                text:
-                    xhr.responseJSON?.message ??
+                text: xhr.responseJSON?.message ??
                     'Data dusun tidak ditemukan.'
             });
         }

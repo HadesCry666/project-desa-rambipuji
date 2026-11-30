@@ -10,13 +10,15 @@
     </ul>
   </form>
 
-  <ul class="navbar-nav navbar-right">
+  <ul class="navbar-nav navbar-right d-flex align-items-center">
+    @include('partials.notif_bell')
+
     <li class="dropdown">
       <a href="#" data-toggle="dropdown" class="nav-link dropdown-toggle nav-link-lg nav-link-user">
         <div class="user-avatar-badge">
           <i class="fas fa-user-shield"></i>
         </div>
-        <div class="d-none d-md-inline-block fw-bold text-dark ms-2">
+        <div class="d-none d-md-inline-block font-weight-bold text-dark ml-2">
           Halo, {{ auth()->user()->name ?? session('nama') ?? 'Kepala Dusun' }}
         </div>
       </a>

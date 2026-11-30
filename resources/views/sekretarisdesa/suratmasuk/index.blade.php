@@ -14,6 +14,13 @@
     .table-modern tbody td { padding: 14px 16px !important; vertical-align: middle !important; border-top: 1px solid #f1f5f9 !important; font-size: 0.88rem !important; }
     .btn-rounded { border-radius: 30px !important; }
     .badge-admin {background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-weight:600;padding:5px 12px;border-radius:20px;font-size:.78rem}
+    /* Bulk action toolbar Sekdes (satu design system dengan Kadus & Kades) */
+    .bulk-toolbar{background:#fff!important;border:1px solid #bbf7d0!important;border-left:4px solid #198754!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(25,135,84,.10)!important}
+    .bulk-toolbar .bulk-icon{width:34px;height:34px;border-radius:50%;background:#198754;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+    .bulk-toolbar .bulk-count-badge{background:#198754;color:#fff;border-radius:20px;padding:2px 12px;font-weight:700;font-size:.85rem}
+    .bulk-toolbar:not(.d-none){animation:bulkSlideIn .25s ease}
+    @keyframes bulkSlideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+    @media (max-width:576px){.bulk-toolbar .btn{padding-left:.75rem!important;padding-right:.75rem!important}}
 
 </style>
 @endpush
@@ -49,10 +56,25 @@
                 </form>
             </div>
             <div class="card-body">
+                <div id="bulkBarSekdes" class="bulk-toolbar d-none align-items-center justify-content-between flex-wrap gap-2 py-2 px-3 mb-3" role="toolbar" aria-label="Bulk approval toolbar">
+                    <span class="d-flex align-items-center gap-2">
+                        <span class="bulk-icon" style="margin-right: 4px"><i class="bi bi-check2-circle"></i></span>
+                        <span class="fw-bold text-dark"><span id="bulkCountSekdes" class="bulk-count-badge">0</span> Surat Dipilih</span>
+                    </span>
+                    <span class="d-flex gap-2">
+                        <button type="button" id="btnBulkClearSekdes" class="btn btn-sm btn-outline-secondary btn-rounded px-3"><i class="bi bi-x-circle" style="margin-right: 4px"></i>Batalkan Pilihan</button>
+                        <button type="button" id="btnBulkApproveSekdes" class="btn btn-sm btn-success btn-rounded px-3 fw-semibold"><i class="bi bi-check-all" style="margin-right: 4px"></i>Setujui yang Dipilih</button>
+                    </span>
+                </div>
+                <form id="bulkFormSekdes" action="{{ route('sekdes.suratmasuk.bulk-setuju') }}" method="POST">
+                    @csrf
+                    <div id="bulkIdsSekdes"></div>
+                </form>
                 <div class="table-responsive">
                     <table class="table table-modern w-100" id="tableSuratSekdes">
                         <thead>
                             <tr>
+                                <th class="text-center align-middle" style="width:38px"><input type="checkbox" id="checkAllSekdes" class="form-check-input m-0" title="Pilih semua"></th>
                                 <th class="text-center" style="width:50px">No</th>
                                 <th>Nama Pemohon</th>
                                 <th class="text-center">Jenis Surat</th>
@@ -63,6 +85,7 @@
                         <tbody>
                             @forelse($datapengajuan as $i => $r)
                             <tr>
+                                <td class="text-center align-middle"><input type="checkbox" class="form-check-input row-check-sekdes m-0" value="{{ $r->id_pengajuan }}"></td>
                                 <td class="text-center fw-bold text-muted">{{ $loop->iteration }}</td>
                                 <td class="">
                                     <div class="fw-semibold">
@@ -85,7 +108,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="7" class="text-center py-4 text-muted">Tidak ada surat masuk yang menunggu verifikasi Sekretaris Desa.</td>
+                                <td colspan="6" class="text-center py-4 text-muted">Tidak ada surat masuk yang menunggu verifikasi Sekretaris Desa.</td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -108,7 +131,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold">Detail Pengajuan</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
             </div>
             
             <div class="modal-body p-4">
@@ -244,7 +267,7 @@
                 <!-- Header -->
                 <div class="modal-header rounded-top-4 py-3 px-4">
                     <h5 class="modal-title fw-bold">Tolak Pengajuan Surat</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                 </div>
 
                 <!-- Body dengan padding rapat (pb-2) -->
@@ -284,4 +307,132 @@
 </div>
 </div>
 @endforeach
+
+@push('scripts')
+<script>
+(function () {
+    function init() {
+        var checkAll = document.getElementById('checkAllSekdes');
+        var bar = document.getElementById('bulkBarSekdes');
+        if (!checkAll || !bar) return;
+        var isProcessing = false;
+        function rows() { return Array.prototype.slice.call(document.querySelectorAll('.row-check-sekdes')); }
+        function selectedIds() {
+            return rows().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+        }
+        function refresh() {
+            var checked = selectedIds();
+            document.getElementById('bulkCountSekdes').textContent = checked.length;
+            if (checked.length > 0) { bar.classList.remove('d-none'); bar.classList.add('d-flex'); }
+            else { bar.classList.add('d-none'); bar.classList.remove('d-flex'); }
+            var total = rows().length;
+            checkAll.checked = total > 0 && checked.length === total;
+        }
+        checkAll.addEventListener('change', function () {
+            rows().forEach(function (c) { c.checked = checkAll.checked; });
+            refresh();
+        });
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.classList && e.target.classList.contains('row-check-sekdes')) refresh();
+        });
+        document.getElementById('btnBulkClearSekdes').addEventListener('click', function () {
+            rows().forEach(function (c) { c.checked = false; });
+            refresh();
+        });
+        document.getElementById('btnBulkApproveSekdes').addEventListener('click', function () {
+            if (isProcessing) return;
+            var ids = selectedIds();
+            if (!ids.length) return;
+            if (typeof Swal === 'undefined') {
+                submitBulkForm(ids);
+                return;
+            }
+            Swal.fire({
+                title: 'Setujui Surat yang Dipilih?',
+                html: '<b>' + ids.length + ' surat</b> yang dipilih akan diproses untuk persetujuan.<br>Pastikan surat yang dipilih sudah benar.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Setujui',
+                cancelButtonText: 'Batal',
+                customClass: { popup: 'rounded-4' }
+            }).then(function (result) {
+                if (result.isConfirmed) processBulk(ids);
+            });
+        });
+        function csrfToken() {
+            var input = document.querySelector('#bulkFormSekdes input[name="_token"]');
+            return input ? input.value : '';
+        }
+        function submitBulkForm(ids) {
+            var box = document.getElementById('bulkIdsSekdes');
+            box.innerHTML = '';
+            ids.forEach(function (id) {
+                var input = document.createElement('input');
+                input.type = 'hidden'; input.name = 'ids[]'; input.value = id;
+                box.appendChild(input);
+            });
+            document.getElementById('bulkFormSekdes').submit();
+        }
+        function showBulkError(msg) {
+            Swal.fire({
+                title: 'Gagal!',
+                text: msg || 'Surat yang dipilih tidak dapat diproses. Silakan coba kembali.',
+                icon: 'error',
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: 'OK',
+                customClass: { popup: 'rounded-4' }
+            });
+        }
+        function processBulk(ids) {
+            isProcessing = true;
+            Swal.fire({
+                title: 'Memproses...',
+                text: 'Mohon tunggu, ' + ids.length + ' surat sedang diproses.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: function () { Swal.showLoading(); },
+                customClass: { popup: 'rounded-4' }
+            });
+            var formData = new FormData();
+            formData.append('_token', csrfToken());
+            ids.forEach(function (id) { formData.append('ids[]', id); });
+            fetch(document.getElementById('bulkFormSekdes').action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            }).then(function (response) {
+                return response.json().then(function (data) {
+                    return { ok: response.ok, data: data };
+                }).catch(function () {
+                    return { ok: response.ok, data: null };
+                });
+            }).then(function (res) {
+                isProcessing = false;
+                if (res.ok && res.data && res.data.status === 'success') {
+                    var count = (res.data.approved && res.data.approved.length) || ids.length;
+                    Swal.fire({
+                        title: 'Berhasil!',
+                        text: count + ' surat berhasil disetujui.',
+                        icon: 'success',
+                        confirmButtonColor: '#198754',
+                        confirmButtonText: 'OK',
+                        customClass: { popup: 'rounded-4' }
+                    }).then(function () { location.reload(); });
+                } else {
+                    showBulkError(res.data && res.data.message);
+                }
+            }).catch(function () {
+                isProcessing = false;
+                showBulkError('');
+            });
+        }
+        refresh();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
+</script>
+@endpush
 @endsection

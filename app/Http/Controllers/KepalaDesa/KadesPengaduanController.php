@@ -12,7 +12,7 @@ class KadesPengaduanController extends Controller
     {
         $katakunci = $request->katakunci;
 
-        $query = master_pengaduan::with('penduduk');
+        $query = master_pengaduan::with(['penduduk.kartuKeluarga']);
 
         if (!empty($katakunci)) {
             $query->where(function ($q) use ($katakunci) {

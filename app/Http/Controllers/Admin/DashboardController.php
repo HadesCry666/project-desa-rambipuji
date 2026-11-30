@@ -19,9 +19,9 @@ class DashboardController extends Controller
             ->where('status', 'Disetujui Kepala Dusun')
             ->count();
 
-        // 3. Surat Selesai
+        // 3. Surat Selesai & Berjalan di Admin
         $selesai = DB::table('master_pengajuan')
-            ->where('status', 'Selesai')
+            ->whereIn('status', ['Disetujui Admin', 'Disetujui Sekretaris Desa', 'Selesai'])
             ->count();
 
         // 4. Surat Ditolak
@@ -29,8 +29,12 @@ class DashboardController extends Controller
             ->where('status', 'Ditolak')
             ->count();
 
-        // 5. Pengaduan Baru
-        $pengaduanBaru = DB::table('master_pengaduan')->count();
+        // 5. Pengaduan Baru Belum Ditanggapi
+        $pengaduanBaru = DB::table('master_pengaduan')
+            ->where(function($q) {
+                $q->whereNull('feedback')->orWhere('feedback', '');
+            })
+            ->count();
 
         // 5. Data Per Bulan (12 Bulan Tahun Ini)
         $tahun = Carbon::now()->year;

@@ -57,6 +57,12 @@
       color: var(--text-dark) !important;
     }
 
+    /* ===== PAGINATION STYLING (mencegah SVG raksasa) ===== */
+    .pagination svg, nav svg { width: 14px !important; height: 14px !important; max-width: 14px !important; max-height: 14px !important; }
+    .pagination { margin-bottom: 0 !important; }
+    .page-item.active .page-link { background-color: #6777ef !important; border-color: #6777ef !important; color: #fff !important; }
+    .page-link { color: #6777ef; border-radius: 6px !important; margin: 0 2px; }
+
     .main-wrapper {
       overflow-x: hidden !important;
       max-width: 100vw !important;
@@ -530,6 +536,93 @@
         padding: 5px 8px !important;
       }
     }
+
+    /* ===== MODERN BEAUTIFUL MODAL CLOSE BUTTON ===== */
+    .modal-header {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      position: relative !important;
+      padding: 1.25rem 1.5rem !important;
+    }
+
+    .modal-header .btn-close,
+    .modal-header .close,
+    .btn-close-modern {
+      position: relative !important;
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
+      min-height: 36px !important;
+      padding: 0 !important;
+      margin: -0.5rem -0.5rem -0.5rem auto !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border-radius: 50% !important;
+      background-color: #f1f5f9 !important;
+      border: 1px solid #e2e8f0 !important;
+      color: #64748b !important;
+      font-size: 1.35rem !important;
+      line-height: 1 !important;
+      font-weight: 300 !important;
+      opacity: 1 !important;
+      cursor: pointer !important;
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      text-shadow: none !important;
+      outline: none !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+      z-index: 2 !important;
+    }
+
+    /* Auto render times icon if element is empty */
+    .modal-header .btn-close:empty::before,
+    .modal-header .close:empty::before,
+    .btn-close-modern:empty::before {
+      content: "\00d7" !important;
+      font-size: 1.45rem !important;
+      line-height: 1 !important;
+      font-weight: 400 !important;
+      color: #64748b !important;
+      display: block !important;
+      margin-top: -2px !important;
+    }
+
+    .modal-header .btn-close span,
+    .modal-header .close span,
+    .btn-close-modern span {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-size: 1.45rem !important;
+      line-height: 1 !important;
+      font-weight: 400 !important;
+      color: inherit !important;
+      margin-top: -2px !important;
+    }
+
+    .modal-header .btn-close:hover,
+    .modal-header .close:hover,
+    .btn-close-modern:hover {
+      background-color: #fee2e2 !important;
+      color: #ef4444 !important;
+      border-color: #fca5a5 !important;
+      transform: rotate(90deg) scale(1.08) !important;
+      box-shadow: 0 3px 10px rgba(239, 68, 68, 0.28) !important;
+    }
+
+    .modal-header .btn-close:hover:empty::before,
+    .modal-header .close:hover:empty::before,
+    .btn-close-modern:hover:empty::before {
+      color: #ef4444 !important;
+    }
+
+    .modal-header .btn-close:focus,
+    .modal-header .close:focus,
+    .btn-close-modern:focus {
+      outline: none !important;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25) !important;
+    }
   </style>
 
   @stack('head')
@@ -594,11 +687,43 @@
         }
       };
 
+      // Auto-ensure all close buttons have both data attributes and cross icon
+      function setupModalCloseButtons() {
+        $('.modal-header .btn-close, .modal-header .close, [data-bs-dismiss="modal"], [data-dismiss="modal"]').each(function() {
+          var $btn = $(this);
+          $btn.attr('data-dismiss', 'modal').attr('data-bs-dismiss', 'modal');
+          if ($btn.hasClass('btn-close') || $btn.hasClass('close')) {
+            if ($btn.is(':empty') || $btn.text().trim() === '') {
+              $btn.html('<span aria-hidden="true">&times;</span>');
+            }
+          }
+        });
+      }
+
       // Handle Bootstrap 5 data attributes (data-bs-dismiss & data-bs-toggle) for Bootstrap 4
       $(document).ready(function() {
-        $(document).on('click', '[data-bs-dismiss="modal"]', function(e) {
+        setupModalCloseButtons();
+
+        $(document).on('show.bs.modal shown.bs.modal', '.modal', function() {
+          setupModalCloseButtons();
+        });
+
+        // Bulletproof click handler for any modal close/dismiss action
+        $(document).on('click', '.btn-close, .close, [data-bs-dismiss="modal"], [data-dismiss="modal"]', function(e) {
           e.preventDefault();
-          $(this).closest('.modal').modal('hide');
+          var $modal = $(this).closest('.modal');
+          if (!$modal.length) {
+            $modal = $('.modal.show, .modal.in');
+          }
+          if ($modal.length) {
+            $modal.modal('hide');
+            setTimeout(function() {
+              if (!$('.modal.show, .modal.in').length) {
+                $('body').removeClass('modal-open').css('padding-right', '');
+                $('.modal-backdrop').remove();
+              }
+            }, 300);
+          }
         });
         $(document).on('click', '[data-bs-toggle="modal"]', function(e) {
           e.preventDefault();
@@ -630,7 +755,7 @@
   <script src="{{ asset('assets/modules/chart.min.js') }}"></script>
   <script src="{{ asset('assets/modules/jqvmap/dist/jquery.vmap.min.js') }}"></script>
   <script src="{{ asset('assets/modules/jqvmap/dist/maps/jquery.vmap.world.js') }}"></script>
-  <script src="{{ asset('assets/modules/summernote/summernote-bs4.css') }}"></script>
+  <script src="{{ asset('assets/modules/summernote/summernote-bs4.min.js') }}"></script>
   <script src="{{ asset('assets/modules/chocolat/dist/js/jquery.chocolat.min.js') }}"></script>
   <script src="{{ asset('assets/modules/jquery-selectric/jquery.selectric.min.js') }}"></script>
   <script src="{{ asset('assets/modules/select2/dist/js/select2.full.min.js') }}" ></script>

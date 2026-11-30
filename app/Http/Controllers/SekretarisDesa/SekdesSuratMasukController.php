@@ -5,6 +5,8 @@ namespace App\Http\Controllers\SekretarisDesa;
 use App\Http\Controllers\Controller;
 use App\Models\View_data_pengajuan;
 use App\Models\master_pengajuan;
+use App\Services\SuratApprovalService;
+use App\Services\SuratApprovalException;
 use Illuminate\Http\Request;
 
 class SekdesSuratMasukController extends Controller
@@ -22,7 +24,8 @@ class SekdesSuratMasukController extends Controller
             $query->where(function ($q) use ($katakunci) {
                 $q->where('nik', 'like', "%$katakunci%")
                   ->orWhere('nama_lengkap', 'like', "%$katakunci%")
-                  ->orWhere('nama_surat', 'like', "%$katakunci%");
+                  ->orWhere('nama_surat', 'like', "%$katakunci%")
+                  ->orWhere('no_registrasi', 'like', "%$katakunci%");
             });
         }
 
@@ -36,11 +39,54 @@ class SekdesSuratMasukController extends Controller
      */
     public function setuju($id_pengajuan)
     {
-        $pengajuan = master_pengajuan::findOrFail($id_pengajuan);
-        $pengajuan->status = 'Disetujui Sekretaris Desa';
-        $pengajuan->save();
+        try {
+            SuratApprovalService::withDuplicateRetry(
+                fn () => SuratApprovalService::sekdesSetuju((int) $id_pengajuan)
+            );
+        } catch (SuratApprovalException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with('success', 'Pengajuan berhasil disetujui oleh Sekretaris Desa dan diteruskan ke Kepala Desa.');
+    }
+
+    /**
+     * Setujui beberapa surat sekaligus (dari checkbox Select All).
+     * Mengikuti business flow existing; all-or-nothing.
+     */
+    public function bulkSetuju(Request $request)
+    {
+        $ids = $request->input('ids', []);
+        if (!is_array($ids)) {
+            $ids = [$ids];
+        }
+
+        try {
+            $result = SuratApprovalService::withDuplicateRetry(
+                fn () => SuratApprovalService::sekdesBulkSetuju($ids)
+            );
+        } catch (SuratApprovalException $e) {
+            $detail = collect($e->failures)->map(fn ($f) => "#{$f['id_pengajuan']}: {$f['message']}")->implode('; ');
+            $message = 'Approval massal dibatalkan. ' . ($detail ?: $e->getMessage());
+            if ($request->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $message, 'failed' => $e->failures], 422);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
+
+        $message = count($result['approved']) . ' pengajuan berhasil disetujui oleh Sekretaris Desa dan diteruskan ke Kepala Desa.';
+        if ($request->wantsJson()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => $message,
+                'approved' => collect($result['approved'])->map(fn ($a) => [
+                    'id_pengajuan' => $a['id_pengajuan'],
+                ])->values(),
+            ]);
+        }
+
+        return redirect()->back()->with('success', $message);
     }
 
     /**

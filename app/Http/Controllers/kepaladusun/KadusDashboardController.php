@@ -26,28 +26,52 @@ class KadusDashboardController extends Controller
                   ->where('master_kartukeluargas.dusun', $dusunKadus);
         };
 
-        // 1. Surat Masuk (menunggu persetujuan Kadus)
+        // 1. Surat Masuk (menunggu persetujuan Kadus) — filter per dusun
         $suratMasuk = DB::table('master_pengajuan')
             ->where('status', 'Diajukan')
+            ->whereIn('nik', function ($q) use ($dusunKadus) {
+                $q->select('master_penduduks.nik')
+                  ->from('master_penduduks')
+                  ->join('master_kartukeluargas', 'master_penduduks.no_kk', '=', 'master_kartukeluargas.no_kk')
+                  ->where('master_kartukeluargas.dusun', $dusunKadus);
+            })
             ->count();
 
-        // 2. Surat Diproses (sudah melewati Kadus, sedang dalam proses selanjutnya)
+        // 2. Surat Diproses (sudah melewati Kadus, sedang dalam proses selanjutnya) — filter per dusun
         $diproses = DB::table('master_pengajuan')
             ->whereIn('status', [
                 'Disetujui Kepala Dusun',
                 'Disetujui Admin',
                 'Disetujui Sekretaris Desa',
             ])
+            ->whereIn('nik', function ($q) use ($dusunKadus) {
+                $q->select('master_penduduks.nik')
+                  ->from('master_penduduks')
+                  ->join('master_kartukeluargas', 'master_penduduks.no_kk', '=', 'master_kartukeluargas.no_kk')
+                  ->where('master_kartukeluargas.dusun', $dusunKadus);
+            })
             ->count();
 
-        // 3. Surat Selesai
+        // 3. Surat Selesai — filter per dusun
         $selesai = DB::table('master_pengajuan')
             ->where('status', 'Selesai')
+            ->whereIn('nik', function ($q) use ($dusunKadus) {
+                $q->select('master_penduduks.nik')
+                  ->from('master_penduduks')
+                  ->join('master_kartukeluargas', 'master_penduduks.no_kk', '=', 'master_kartukeluargas.no_kk')
+                  ->where('master_kartukeluargas.dusun', $dusunKadus);
+            })
             ->count();
 
-        // 4. Surat Ditolak
+        // 4. Surat Ditolak — filter per dusun
         $ditolak = DB::table('master_pengajuan')
             ->where('status', 'Ditolak')
+            ->whereIn('nik', function ($q) use ($dusunKadus) {
+                $q->select('master_penduduks.nik')
+                  ->from('master_penduduks')
+                  ->join('master_kartukeluargas', 'master_penduduks.no_kk', '=', 'master_kartukeluargas.no_kk')
+                  ->where('master_kartukeluargas.dusun', $dusunKadus);
+            })
             ->count();
 
         // 5. Data Per Bulan (12 Bulan Tahun Ini)
@@ -59,12 +83,24 @@ class KadusDashboardController extends Controller
             $diajukanCount = DB::table('master_pengajuan')
                 ->whereYear('created_at', $tahun)
                 ->whereMonth('created_at', $m)
+                ->whereIn('nik', function ($q) use ($dusunKadus) {
+                    $q->select('master_penduduks.nik')
+                      ->from('master_penduduks')
+                      ->join('master_kartukeluargas', 'master_penduduks.no_kk', '=', 'master_kartukeluargas.no_kk')
+                      ->where('master_kartukeluargas.dusun', $dusunKadus);
+                })
                 ->count();
 
             $selesaiCount = DB::table('master_pengajuan')
                 ->whereYear('created_at', $tahun)
                 ->whereMonth('created_at', $m)
                 ->where('status', 'Selesai')
+                ->whereIn('nik', function ($q) use ($dusunKadus) {
+                    $q->select('master_penduduks.nik')
+                      ->from('master_penduduks')
+                      ->join('master_kartukeluargas', 'master_penduduks.no_kk', '=', 'master_kartukeluargas.no_kk')
+                      ->where('master_kartukeluargas.dusun', $dusunKadus);
+                })
                 ->count();
 
             $suratBulanDiajukan[] = $diajukanCount;

@@ -27,10 +27,20 @@ class master_kartukeluarga extends Model
         'kode_pos',
         'kabupaten',
         'provinsi',
+        'tanggal_dibuat',
     ];
 
     public function penduduk() {
-    return $this->hasOne(master_penduduk::class, 'no_kk', 'no_kk');
+        return $this->hasOne(master_penduduk::class, 'no_kk', 'no_kk');
+    }
+
+    public function anggota() {
+        return $this->hasMany(master_penduduk::class, 'no_kk', 'no_kk')
+            ->orderByRaw("FIELD(status_keluarga, 'KEPALA KELUARGA', 'Kepala Keluarga', 'SUAMI', 'ISTRI', 'ANAK', 'MENANTU', 'ORANG TUA', 'MERTUA', 'PEMBANTU', 'FAMILI LAIN')");
+    }
+
+    public function anggotas() {
+        return $this->anggota();
     }
 }
 

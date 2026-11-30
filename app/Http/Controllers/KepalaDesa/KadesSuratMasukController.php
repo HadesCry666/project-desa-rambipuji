@@ -5,10 +5,10 @@ namespace App\Http\Controllers\KepalaDesa;
 use App\Http\Controllers\Controller;
 use App\Models\View_data_pengajuan;
 use App\Models\master_pengajuan;
-use App\Http\Controllers\Admin\GeneratePDFController;
+use App\Services\SuratApprovalService;
+use App\Services\SuratApprovalException;
+use App\Services\SuratNumberService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB; 
-use Illuminate\Support\Facades\Log;
 
 class KadesSuratMasukController extends Controller
 {
@@ -25,13 +25,13 @@ class KadesSuratMasukController extends Controller
         'Disetujui Sekretaris Desa'
     );
 
-if (!empty($katakunci)) {
-    $query->where(function ($q) use ($katakunci) {
-        $q->where('nik', 'like', "%{$katakunci}%")
-          ->orWhere('nama_lengkap', 'like', "%{$katakunci}%")
-          ->orWhere('nama_surat', 'like', "%{$katakunci}%");
-    });
-}
+    if (!empty($katakunci)) {
+        $query->where(function ($q) use ($katakunci) {
+            $q->where('nik', 'like', "%{$katakunci}%")
+              ->orWhere('nama_lengkap', 'like', "%{$katakunci}%")
+              ->orWhere('nama_surat', 'like', "%{$katakunci}%")
+              ->orWhere('no_registrasi', 'like', "%{$katakunci}%");
+        });
     }
 
     $datapengajuan = $query
@@ -41,61 +41,25 @@ if (!empty($katakunci)) {
 
 
     // ==========================================
-    // GENERATE NOMOR SURAT BERIKUTNYA
+    // PREVIEW Nomor Final Surat (tampilan saja).
+    //
+    // Catatan penting: peekNomorSuratKeluar() TIDAK menulis ke database
+    // dan TIDAK memakai nomor final milik pengajuan lain. Ia hanya
+    // menghitung "nomor berikutnya" dari counter/MAX, sehingga aman
+    // dipanggil saat membuka halaman maupun saat refresh.
+    //
+    // Nomor final RESMI baru dibuat oleh allocateNomorSuratKeluar()
+    // di dalam transaksi persetujuan (SuratApprovalService::kadesSetuju).
     // ==========================================
 
-    $tahun = now()->year;
-
-    $kodeAwal = '511';
-
-    $kodeDesa = '35.09.13.2006';
-
-
-    // Ambil nomor terbesar tahun berjalan
-    $terakhir = DB::table('master_pengajuan')
-        ->whereNotNull('nomor_surat_keluar')
-        ->where(
-            'nomor_surat_keluar',
-            'like',
-            "{$kodeAwal}/%/{$kodeDesa}/{$tahun}"
-        )
-        ->max(DB::raw("
-            CAST(
-                SUBSTRING_INDEX(
-                    SUBSTRING_INDEX(
-                        nomor_surat_keluar,
-                        '/',
-                        2
-                    ),
-                    '/',
-                    -1
-                ) AS UNSIGNED
-            )
-        "));
-
-
-    // Nomor berikutnya
-    $nomorUrut = ((int) ($terakhir ?? 0)) + 1;
-
-
-    // 3 digit
-    $nomorUrut = str_pad(
-        $nomorUrut,
-        3,
-        '0',
-        STR_PAD_LEFT
-    );
-
-
-    // Nomor surat
-    $noRegistrasi =
-        "{$kodeAwal}/{$nomorUrut}/{$kodeDesa}/{$tahun}";
-
+    $previewNomorFinal = SuratNumberService::peekNomorSuratKeluar();
+    $noRegistrasi = $previewNomorFinal;
 
     return view(
         'kepaladesa.suratmasuk.index',
         compact(
             'datapengajuan',
+            'previewNomorFinal',
             'noRegistrasi'
         )
     );
@@ -109,94 +73,84 @@ if (!empty($katakunci)) {
      * - nomor_urut   : auto-increment per tahun (reset setiap tahun baru)
      * - 35.09.13.2006: kode desa tetap
      * - tahun        : tahun saat ini
+     *
+     * Dipakai Web & Mobile melalui satu service yang sama. Method ini
+     * hanya untuk preview/tampilan; alokasi resmi yang concurrency-safe
+     * dilakukan di dalam transaksi approval.
      */
     public static function generateNomorSuratKeluar(): string
 {
-    $tahun = now()->year;
+    return SuratNumberService::peekNomorSuratKeluar();
+}
 
-    $kodeAwal = '511';
-    $kodeDesa = '35.09.13.2006';
-
-    // Cari nomor urut terbesar pada tahun berjalan
-    $terakhir = DB::table('master_pengajuan')
-        ->whereNotNull('nomor_surat_keluar')
-        ->where(
-            'nomor_surat_keluar',
-            'like',
-            "{$kodeAwal}/%/{$kodeDesa}/{$tahun}"
-        )
-        ->max(DB::raw("
-            CAST(
-                SUBSTRING_INDEX(
-                    SUBSTRING_INDEX(
-                        nomor_surat_keluar,
-                        '/',
-                        2
-                    ),
-                    '/',
-                    -1
-                ) AS UNSIGNED
-            )
-        "));
-
-    // Nomor berikutnya
-    $nomorUrut = ((int) ($terakhir ?? 0)) + 1;
-
-    // 3 digit
-    $nomorUrut = str_pad(
-        $nomorUrut,
-        3,
-        '0',
-        STR_PAD_LEFT
-    );
-
-    // Nomor surat lengkap
-    return "{$kodeAwal}/{$nomorUrut}/{$kodeDesa}/{$tahun}";
+/**
+ * Alokasi nomor final yang atomic (dipakai di dalam transaksi approval).
+ */
+public static function allocateNomorSuratKeluar(): string
+{
+    return SuratNumberService::allocateNomorSuratKeluar();
 }
 
    public function setuju($id_pengajuan)
 {
-    $pengajuan = master_pengajuan::findOrFail($id_pengajuan);
-
-    // Generate nomor surat keluar jika belum ada
-    if (empty($pengajuan->nomor_surat_keluar)) {
-
-        $pengajuan->nomor_surat_keluar =
-            self::generateNomorSuratKeluar();
-    }
-
-    // Ubah status
-    $pengajuan->status = 'Selesai';
-
-    // Simpan
-    $pengajuan->save();
-
-    // Generate PDF
     try {
-
-        $generate = new GeneratePDFController();
-
-        $generate->generateAndStorePdf(
-            $id_pengajuan
+        $pengajuan = SuratApprovalService::withDuplicateRetry(
+            fn () => SuratApprovalService::kadesSetuju((int) $id_pengajuan, true)
         );
-
-    } catch (\Exception $e) {
-
-        Log::error(
-            'Gagal generate PDF',
-            [
-                'id_pengajuan' => $id_pengajuan,
-                'error' => $e->getMessage(),
-            ]
-        );
+    } catch (SuratApprovalException $e) {
+        return redirect()
+            ->back()
+            ->with('error', $e->getMessage());
     }
 
     return redirect()
         ->back()
         ->with(
             'success',
-            'Surat berhasil disahkan dengan Tanda Tangan Digital Kepala Desa.'
+            'Surat berhasil disahkan dengan Tanda Tangan Digital Kepala Desa. Nomor surat: ' . $pengajuan->nomor_surat_keluar
         );
+}
+
+/**
+ * Sahkan beberapa surat sekaligus (dari checkbox Select All).
+ * Setiap surat mendapat nomor final unik; all-or-nothing.
+ */
+public function bulkSetuju(Request $request)
+{
+    $ids = $request->input('ids', []);
+    if (!is_array($ids)) {
+        $ids = [$ids];
+    }
+
+    try {
+        $result = SuratApprovalService::withDuplicateRetry(
+            fn () => SuratApprovalService::kadesBulkSetuju($ids, true)
+        );
+    } catch (SuratApprovalException $e) {
+        $detail = collect($e->failures)->map(fn ($f) => "#{$f['id_pengajuan']}: {$f['message']}")->implode('; ');
+        $message = 'Pengesahan massal dibatalkan. ' . ($detail ?: $e->getMessage());
+        if ($request->wantsJson()) {
+            return response()->json(['status' => 'error', 'message' => $message, 'failed' => $e->failures], 422);
+        }
+
+        return redirect()->back()->with('error', $message);
+    }
+
+    $message = count($result['approved']) . ' surat berhasil disahkan dengan Tanda Tangan Digital Kepala Desa.';
+    if ($request->wantsJson()) {
+        return response()->json([
+            'status' => 'success',
+            'message' => $message,
+            'approved' => collect($result['approved'])->map(fn ($a) => [
+                'id_pengajuan' => $a['id_pengajuan'],
+                'nomor_surat_keluar' => $a['nomor_surat_keluar'],
+            ])->values(),
+        ]);
+    }
+
+    return redirect()
+        ->back()
+        ->with('success', $message);
 }
 
     public function tolak(Request $request, $id_pengajuan)

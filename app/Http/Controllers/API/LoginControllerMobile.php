@@ -170,9 +170,23 @@ class LoginControllerMobile extends Controller
         // Buat token baru
         $token = $user->createToken('mobile-token')->plainTextToken;
 
-        // Ambil data penduduk
+        // Ambil data penduduk & dusun
         $penduduk = DB::table('master_penduduks')->where('nik', $user->nik)->first();
         $namaLengkap = $penduduk->nama_lengkap ?? 'Pengguna';
+
+        $dusun = null;
+        if ($penduduk && !empty($penduduk->no_kk)) {
+            $kk = DB::table('master_kartukeluargas')->where('no_kk', $penduduk->no_kk)->first();
+            $dusun = $kk->dusun ?? null;
+        }
+        if (empty($dusun)) {
+            try {
+                $dusunRow = DB::table('master_dusun')->where('nik', $user->nik)->first();
+                if ($dusunRow && !empty($dusunRow->nama_dusun)) {
+                    $dusun = $dusunRow->nama_dusun;
+                }
+            } catch (\Throwable $e) {}
+        }
 
         $fotoProfil = $user->foto_profil
             ? asset('storage/foto_profil/' . $user->foto_profil)
@@ -184,6 +198,7 @@ class LoginControllerMobile extends Controller
             'data'    => [
                 'nik'         => $user->nik,
                 'nama'        => $namaLengkap,
+                'dusun'       => $dusun ?: '-',
                 'email'       => $user->email,
                 'no_hp'       => $user->no_hp,
                 'level'       => $level,
@@ -205,5 +220,78 @@ class LoginControllerMobile extends Controller
             'status'  => 'success',
             'message' => 'Berhasil logout.',
         ], 200);
+    }
+
+    /**
+     * Update FCM Token untuk push notification.
+     * Menerima autentikasi Sanctum ATAU fallback NIK langsung.
+     */
+    public function updateFcmToken(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'fcm_token' => 'required|string',
+            'nik'       => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Token FCM tidak valid.',
+            ], 422);
+        }
+
+        $user = $request->user();
+        if (!$user && $request->filled('nik')) {
+            $user = master_akun::where('nik', $request->nik)->first();
+        }
+
+        if (!$user) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'User tidak ditemukan atau belum login.',
+            ], 401);
+        }
+
+        $user->fcm_token = $request->fcm_token;
+        $user->save();
+
+        return response()->json([
+            'status'    => 'success',
+            'message'   => 'FCM Token berhasil diperbarui.',
+            'nik'       => $user->nik,
+            'fcm_token' => substr($user->fcm_token, 0, 15) . '...',
+        ], 200);
+    }
+
+    /**
+     * Endpoint untuk mengetes pengiriman notifikasi ke HP secara langsung.
+     */
+    public function testFcm($nik)
+    {
+        $akun = master_akun::where('nik', $nik)->first();
+        if (!$akun) {
+            return response()->json(['status' => 'error', 'message' => "Akun dengan NIK $nik tidak ditemukan."], 404);
+        }
+
+        if (empty($akun->fcm_token)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => "Akun {$akun->nik} belum memiliki FCM Token tersimpan di database. Silakan buka aplikasi HP lalu login.",
+            ], 400);
+        }
+
+        $sent = \App\Services\FcmService::sendToNik(
+            $nik,
+            'Tes Notifikasi Desa Rambipuji 🔔',
+            'Halo! Push notification ke perangkat HP Anda sudah terhubung dan berfungsi dengan baik.',
+            ['screen' => 'test', 'time' => now()->toDateTimeString()]
+        );
+
+        return response()->json([
+            'status'    => $sent ? 'success' : 'failed',
+            'message'   => $sent ? 'Notifikasi berhasil dikirim ke HP!' : 'Gagal mengirim notifikasi via Google FCM. Periksa file firebase-credentials.json.',
+            'nik'       => $nik,
+            'fcm_token' => substr($akun->fcm_token, 0, 20) . '...',
+        ]);
     }
 }

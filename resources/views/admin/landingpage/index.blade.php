@@ -4,6 +4,9 @@
 @push('css-lib')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+@endpush
+
+@section('content')
 <style>
     body, .main-content { font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif !important; }
     .card-modern { border: 1px solid #e2e8f0; border-radius: 14px !important; box-shadow: 0 4px 18px rgba(0,0,0,0.03) !important; background: #fff; margin-bottom: 24px; }
@@ -17,10 +20,16 @@
     .preview-img-box { border-radius: 10px; border: 1px solid #e2e8f0; object-fit: cover; }
     .btn-delete-badge { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50% !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; box-shadow: 0 4px 10px rgba(225, 29, 72, 0.3); }
     .section-tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 12px; border-radius: 20px; background: #e0f2fe; color: #0369a1; }
+    
+    /* Pengaturan Auto-Resize Textarea */
+    textarea.form-control {
+        overflow-y: hidden !important;
+        resize: none !important;
+        min-height: 85px;
+        line-height: 1.6;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
 </style>
-@endpush
-
-@section('content')
 
 <section class="section">
     <!-- SECTION HEADER -->
@@ -37,30 +46,27 @@
     </div>
 
     <!-- ALERTS -->
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i> <strong>Berhasil!</strong> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+    @if(session('success'))
+    <div id="alertPopup" class="alert alert-success alert-floating">
+        <i class="fas fa-check-circle me-1"></i> {{ session('success') }}
+    </div>
     @endif
-
-    @if (session('error'))
-        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i> <strong>Peringatan!</strong> {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+    @if(session('error'))
+    <div class="alert alert-danger alert-floating">
+        <i class="fas fa-exclamation-triangle me-1"></i> {{ session('error') }}
+    </div>
     @endif
-
-    @if ($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i> <strong>Terjadi Kesalahan!</strong>
-            <ul class="mb-0 mt-1 ps-3">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+    <div id="fileSizeAlert" class="alert alert-danger alert-floating d-none" role="alert">
+        <i class="fas fa-exclamation-triangle me-1"></i> Ukuran setiap file gambar maksimal 10 MB. File yang melebihi batas tidak dapat diunggah.
+    </div>
+    @if($errors->any())
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach($errors->all() as $err)
+                <li>{{ $err }}</li>
+            @endforeach
+        </ul>
+    </div>
     @endif
 
     <form action="{{ route('homepage.update') }}" method="post" enctype="multipart/form-data">
@@ -84,7 +90,7 @@
 
                 <div class="mb-4">
                     <label class="form-label-custom">Deskripsi Utama (Hero Subtitle)</label>
-                    <textarea class="form-control rounded-3" name="description" rows="3" required placeholder="Deskripsi ringkas mengenai layanan digital desa...">{{ old('description', $data->deskripsi1) }}</textarea>
+                    <textarea class="form-control rounded-3 auto-resize" name="description" rows="3" required placeholder="Deskripsi ringkas mengenai layanan digital desa...">{{ old('description', $data->deskripsi1) }}</textarea>
                     <small class="text-muted">Paragraf penjelas di bawah judul utama beranda.</small>
                 </div>
 
@@ -95,7 +101,7 @@
 
                     @if(!empty($data->gambar1) && is_array(json_decode($data->gambar1, true)) && count(json_decode($data->gambar1, true)) > 0)
                         <div class="mt-4">
-                            <label class="form-label-custom d-block text-dark">Gambar Carousel Aktif (Klik Tombol Merah Untuk Menghapus Foto Specific):</label>
+                            <label class="form-label-custom d-block text-dark">Gambar Carousel Aktif (Klik Tombol Merah Untuk Menghapus Foto Spesifik):</label>
                             <div class="d-flex flex-wrap gap-3 mt-2">
                                 @foreach(json_decode($data->gambar1, true) as $index => $img)
                                     <div class="preview-img-wrapper">
@@ -132,7 +138,7 @@
 
                 <div class="mb-4">
                     <label class="form-label-custom">Deskripsi Profil (Bagian 1)</label>
-                    <textarea class="form-control rounded-3" name="section_text" rows="4" placeholder="Penjelasan mengenai profil dan layanan desa bagian 1...">{{ old('section_text', $data->section_text) }}</textarea>
+                    <textarea class="form-control rounded-3 auto-resize" name="section_text" rows="4" placeholder="Penjelasan mengenai profil dan layanan desa bagian 1...">{{ old('section_text', $data->section_text) }}</textarea>
                 </div>
 
                 <div class="mb-3">
@@ -174,7 +180,7 @@
 
                 <div class="mb-4">
                     <label class="form-label-custom">Deskripsi Profil (Bagian 2)</label>
-                    <textarea class="form-control rounded-3" name="section_second" rows="4" placeholder="Penjelasan mengenai profil dan layanan desa bagian 2...">{{ old('section_second', $data->section_second) }}</textarea>
+                    <textarea class="form-control rounded-3 auto-resize" name="section_second" rows="4" placeholder="Penjelasan mengenai profil dan layanan desa bagian 2...">{{ old('section_second', $data->section_second) }}</textarea>
                 </div>
 
                 <div class="mb-3">
@@ -211,12 +217,12 @@
             <div class="card-body-modern">
                 <div class="mb-4">
                     <label class="form-label-custom">Visi Desa</label>
-                    <textarea class="form-control rounded-3" name="visi" rows="3" placeholder="Tuliskan Visi Desa Rambipuji...">{{ old('visi', $data->visi) }}</textarea>
+                    <textarea class="form-control rounded-3 auto-resize" name="visi" rows="3" placeholder="Tuliskan Visi Desa Rambipuji...">{{ old('visi', $data->visi) }}</textarea>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label-custom">Misi Desa</label>
-                    <textarea class="form-control rounded-3" name="misi" rows="5" placeholder="Tuliskan poin-poin Misi Desa Rambipuji...">{{ old('misi', $data->misi) }}</textarea>
+                    <textarea class="form-control rounded-3 auto-resize" name="misi" rows="5" placeholder="Tuliskan poin-poin Misi Desa Rambipuji...">{{ old('misi', $data->misi) }}</textarea>
                 </div>
             </div>
         </div>
@@ -233,7 +239,7 @@
             <div class="card-body-modern">
                 <div class="mb-3">
                     <label class="form-label-custom">Teks Tentang Kami / Deskripsi Singkat Footer</label>
-                    <textarea class="form-control rounded-3" name="about_content" rows="3" placeholder="Teks deskripsi singkat yang tampil di bagian bawah footer...">{{ old('about_content', $data->about_us) }}</textarea>
+                    <textarea class="form-control rounded-3 auto-resize" name="about_content" rows="3" placeholder="Teks deskripsi singkat yang tampil di bagian bawah footer...">{{ old('about_content', $data->about_us) }}</textarea>
                 </div>
             </div>
         </div>
@@ -265,71 +271,153 @@
     @method('DELETE')
 </form>
 
-@push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-// Live Image Previews
-document.getElementById('image_description1')?.addEventListener('change', function(e){
-    const preview = document.getElementById('previewDesc1');
-    if (e.target.files && e.target.files[0] && preview) {
-        preview.src = URL.createObjectURL(e.target.files[0]);
+(function() {
+    // Fungsi utama untuk menyesuaikan tinggi textarea secara akurat
+    function autoResizeTextarea(el) {
+        if (!el) return;
+        
+        // Reset height terlebih dahulu agar saat baris dihapus/backspace ukurannya ikut mengecil
+        el.style.setProperty('height', 'auto', 'important');
+        
+        const computed = window.getComputedStyle(el);
+        const borderTop = parseFloat(computed.borderTopWidth) || 0;
+        const borderBottom = parseFloat(computed.borderBottomWidth) || 0;
+        
+        // Karena Bootstrap menggunakan box-sizing: border-box, tambahkan tebal border ke scrollHeight
+        const newHeight = el.scrollHeight + borderTop + borderBottom;
+        
+        el.style.setProperty('height', newHeight + 'px', 'important');
     }
-});
 
-document.getElementById('image_description2')?.addEventListener('change', function(e){
-    const preview = document.getElementById('previewDesc2');
-    if (e.target.files && e.target.files[0] && preview) {
-        preview.src = URL.createObjectURL(e.target.files[0]);
-    }
-});
-
-// Aksi Hapus Gambar Hero Carousel
-document.querySelectorAll('.btnDeleteHeroImg').forEach(btn => {
-    btn.addEventListener('click', function() {
-        const index = this.getAttribute('data-index');
-        Swal.fire({
-            title: 'Hapus Gambar Carousel?',
-            text: 'Gambar ini akan dihapus permanen dari server!',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#e11d48',
-            cancelButtonColor: '#64748b',
-            confirmButtonText: 'Ya, Hapus!',
-            cancelButtonText: 'Batal'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                document.getElementById('deleteHeroIndex').value = index;
-                document.getElementById('formDeleteHero').submit();
-            }
+    function initAllTextareas() {
+        document.querySelectorAll('textarea').forEach(function(textarea) {
+            autoResizeTextarea(textarea);
         });
-    });
-});
+    }
 
-// Aksi Hapus Foto Deskripsi 1 dan 2
-document.querySelectorAll('.btnDeleteDescImg').forEach(btn => {
-    btn.addEventListener('click', function() {
-        const type = this.getAttribute('data-type');
-        Swal.fire({
-            title: 'Hapus Foto Deskripsi ' + type + '?',
-            text: 'Foto ini akan dihapus permanen dari server!',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#e11d48',
-            cancelButtonColor: '#64748b',
-            confirmButtonText: 'Ya, Hapus!',
-            cancelButtonText: 'Batal'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                if (type === '1') {
-                    document.getElementById('formDeleteDesc1').submit();
-                } else if (type === '2') {
-                    document.getElementById('formDeleteDesc2').submit();
+    // 1. Jalankan saat DOM selesai dimuat & setelah seluruh font/layout ter-render penuh
+    document.addEventListener('DOMContentLoaded', initAllTextareas);
+    window.addEventListener('load', initAllTextareas);
+    setTimeout(initAllTextareas, 150);
+
+    // 2. Tangkap event input (ketika mengetik, tekan Enter, hapus teks, atau paste)
+    document.addEventListener('input', function(e) {
+        if (e.target && e.target.tagName === 'TEXTAREA') {
+            autoResizeTextarea(e.target);
+        }
+    });
+
+    // 3. Tangkap event keyup khusus Enter/Backspace untuk memastikan respons instan di semua browser
+    document.addEventListener('keyup', function(e) {
+        if (e.target && e.target.tagName === 'TEXTAREA' && (e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Delete')) {
+            autoResizeTextarea(e.target);
+        }
+    });
+
+    // 4. Sesuaikan kembali jika ukuran layar browser berubah (responsive)
+    window.addEventListener('resize', initAllTextareas);
+
+    // Tampilkan alert bergaya halaman yang sama jika file gambar melebihi batas 10 MB.
+    const fileSizeAlert = document.getElementById('fileSizeAlert');
+    const maxImageFileSize = 10 * 1024 * 1024;
+    const imageFileInputs = ['hero_image', 'image_description1', 'image_description2']
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+
+    function validateImageFileSizes(input) {
+        if (!input) return true;
+
+        const oversizedFiles = Array.from(input.files || []).filter(file => file.size > maxImageFileSize);
+        if (oversizedFiles.length === 0) {
+            fileSizeAlert?.classList.add('d-none');
+            return true;
+        }
+
+        // Tolak langsung file berukuran besar, dan pertahankan file lain yang masih valid.
+        const validFiles = Array.from(input.files).filter(file => file.size <= maxImageFileSize);
+        const transfer = new DataTransfer();
+        validFiles.forEach(file => transfer.items.add(file));
+        input.files = transfer.files;
+
+        fileSizeAlert?.classList.remove('d-none');
+        if (window.Swal) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Ukuran File Terlalu Besar',
+                text: 'File yang dipilih melebihi batas maksimal 10 MB dan telah ditolak. Silakan pilih file yang lebih kecil.',
+                confirmButtonText: 'Mengerti'
+            });
+        }
+        return false;
+    }
+
+    imageFileInputs.forEach(input => input.addEventListener('change', function() {
+        validateImageFileSizes(input);
+    }));
+
+    // Live Image Previews
+    document.getElementById('image_description1')?.addEventListener('change', function(e){
+        const preview = document.getElementById('previewDesc1');
+        if (e.target.files && e.target.files[0] && preview) {
+            preview.src = URL.createObjectURL(e.target.files[0]);
+        }
+    });
+
+    document.getElementById('image_description2')?.addEventListener('change', function(e){
+        const preview = document.getElementById('previewDesc2');
+        if (e.target.files && e.target.files[0] && preview) {
+            preview.src = URL.createObjectURL(e.target.files[0]);
+        }
+    });
+
+    // Aksi Hapus Gambar Hero Carousel
+    document.querySelectorAll('.btnDeleteHeroImg').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const index = this.getAttribute('data-index');
+            Swal.fire({
+                title: 'Hapus Gambar Carousel?',
+                text: 'Gambar ini akan dihapus permanen dari server!',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteHeroIndex').value = index;
+                    document.getElementById('formDeleteHero').submit();
                 }
-            }
+            });
         });
     });
-});
-</script>
-@endpush
 
+    // Aksi Hapus Foto Deskripsi 1 dan 2
+    document.querySelectorAll('.btnDeleteDescImg').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const type = this.getAttribute('data-type');
+            Swal.fire({
+                title: 'Hapus Foto Deskripsi ' + type + '?',
+                text: 'Foto ini akan dihapus permanen dari server!',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    if (type === '1') {
+                        document.getElementById('formDeleteDesc1').submit();
+                    } else if (type === '2') {
+                        document.getElementById('formDeleteDesc2').submit();
+                    }
+                }
+            });
+        });
+    });
+})();
+</script>
 @endsection

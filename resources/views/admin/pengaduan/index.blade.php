@@ -64,7 +64,7 @@
                         <thead>
                             <tr>
                                 <th class="text-center" style="width: 50px;">No</th>
-                                <th>NIK Pemohon</th>
+                               
                                 <th>Nama Pelapor</th>
                                 <th>Kategori</th>
                                 <th>Ulasan Pengaduan</th>
@@ -76,9 +76,15 @@
                             @forelse($pengaduan as $i => $item)
                             <tr>
                                 <td class="text-center fw-bold text-muted">{{ $pengaduan->firstItem() + $i }}</td>
-                                <td><code>{{ $item->nik }}</code></td>
-                                <td class="fw-semibold text-dark">{{ $item->penduduk->nama_lengkap ?? '-' }}</td>
-                                <td>
+                                <td class="">
+                                            <div class="fw-semibold">
+                                                {{ $item->nama_lengkap ?? 'Warga' }}
+                                            </div>
+                                            <div style="font-size:11px;color:#6777ef;">
+                                                {{ $item->nik }}
+                                            </div>
+                                        </td>
+                                        <td>
                                     <span class="badge bg-primary-subtle text-primary border border-primary fw-medium px-3 py-1 rounded-pill">
                                         {{ $item->kategori ?? 'Umum' }}
                                     </span>
@@ -90,11 +96,11 @@
                                 </td>
                                 <td>
                                     @if($item->feedback)
-                                        <span class="text-success small fw-semibold">
+                                        <span class="text-dark small fw-semibold">
                                             <i class="bi bi-check-circle-fill me-1"></i> {{ Str::limit($item->feedback, 30) }}
                                         </span>
                                     @else
-                                        <span class="badge bg-warning-subtle text-warning border border-warning fw-normal px-2 py-1">
+                                        <span class="badge bg-dark-subtle text-warning border border-warning fw-normal px-2 py-1">
                                             Belum Ada Feedback
                                         </span>
                                     @endif
@@ -166,7 +172,7 @@
                 <h5 class="modal-title fw-bold">
                     <i class="bi bi-file-earmark-text-fill me-2"></i>Detail Pengaduan Masyarakat
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body p-4" style="background-color: #f8fafc;">
                 <div class="row g-3">
@@ -225,7 +231,7 @@
                     <h5 class="modal-title fw-bold text-primary">
                         <i class="bi bi-reply-fill me-2"></i>Tanggapi Pengaduan
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                 </div>
                 <div class="modal-body p-3">
                     <div class="mb-3">

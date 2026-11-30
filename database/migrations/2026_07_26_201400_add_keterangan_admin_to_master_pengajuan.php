@@ -36,6 +36,8 @@ return new class extends Migration
                     k.alamat AS alamat,
                     k.rt AS rt,
                     k.rw AS rw,
+                    k.dusun AS dusun,
+                    k.dusun AS nama_dusun,
 
                     pg.id_pengajuan AS id_pengajuan,
                     pg.id_surat AS id_surat,

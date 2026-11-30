@@ -157,19 +157,28 @@
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="modalTambahKadusLabel">Tambah Akun Kepala Dusun</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label font-weight-bold">Pilih NIK / Nama Penduduk <span class="text-danger">*</span></label>
-                        <select class="form-select select2 w-100" name="nik" required style="width: 100% !important;">
+                        <select class="form-select select2 w-100" name="nik" id="tambahNik" required style="width: 100% !important;">
                             <option value="">-- Pilih Kepala Dusun --</option>
                             @foreach($datapenduduk as $p)
-                                <option value="{{ $p->nik }}" {{ old('nik') == $p->nik ? 'selected' : '' }}>
+                                <option value="{{ $p->nik }}" 
+                                        data-email="{{ $p->akun?->email }}" 
+                                        data-nohp="{{ $p->akun?->no_hp }}" 
+                                        data-has-akun="{{ $p->akun ? '1' : '0' }}"
+                                        {{ old('nik') == $p->nik ? 'selected' : '' }}>
                                     {{ $p->nik }} - {{ $p->nama_lengkap }}
+                                    @if($p->akun) (Sudah punya akun) @endif
                                 </option>
                             @endforeach
                         </select>
+                        <div id="infoAkunAda" class="alert alert-info py-2 px-3 small mt-2 d-none">
+                            <i class="bi bi-info-circle-fill me-1"></i>
+                            <strong>Akun Warga Ditemukan:</strong> NIK ini sudah memiliki akun di sistem. Level akun akan otomatis diubah menjadi <strong>Kepala Dusun (Level 2)</strong>. Password dapat dikosongkan jika tidak ingin diubah.
+                        </div>
                         @error('nik')
                             <div class="text-danger small mt-1">
                                 {{ $message }}
@@ -212,9 +221,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label font-weight-bold">Password Login <span class="text-danger">*</span></label>
+                        <label class="form-label font-weight-bold">Password Login</label>
                         <input type="password" class="form-control" name="password" placeholder="Minimal 6 karakter">
-                        <span class="text-muted small">Kata sandi bawaan akan diterapkan secara otomatis jika field ini tidak diisi</span>
+                        <span class="text-muted small">Bisa dikosongi (jika akun baru, otomatis diset 'password123'; jika warga sudah punya akun, password lama tetap digunakan)</span>
                          @error('password')
                             <div class="text-danger small mt-1">
                                 {{ $message }}
@@ -223,7 +232,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-primary">Simpan Akun</button>
                 </div>
             </form>
@@ -239,7 +248,7 @@
                 @method('PUT')
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="modalEditKadusLabel">Edit Akun Kepala Dusun</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                 </div>
                 <div class="modal-body">
                     <!-- PILIH NIK / NAMA PENDUDUK -->
@@ -282,7 +291,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                 </div>
             </form>
@@ -297,21 +306,38 @@
 $(document).ready(function() {
     // Edit Modal Trigger
     $('.btnEditKadus').on('click', function() {
-    const id = $(this).data('id');
-    const nik = $(this).data('nik');
-    const email = $(this).data('email');
-    const dusun = $(this).data('dusun');
-    const noHp = $(this).data('no_hp');
+        const id = $(this).data('id');
+        const nik = $(this).data('nik');
+        const email = $(this).data('email');
+        const dusun = $(this).data('dusun');
+        const noHp = $(this).data('no_hp');
 
-    $('#formEditKadus').attr('action', '/admin/akunkadus/' + id);
-    $('#editNik').val(nik).trigger('change');   // ← fix di sini
-    $('#editEmail').val(email);
-    $('#editNoHp').val(noHp);
-    $('#editDusun').val(dusun);
+        $('#formEditKadus').attr('action', '/admin/akunkadus/' + id);
+        $('#editNik').val(nik).trigger('change');
+        $('#editEmail').val(email);
+        $('#editNoHp').val(noHp);
+        $('#editDusun').val(dusun);
+        $('#editDusunHidden').val(dusun);
 
-    const modal = new bootstrap.Modal(document.getElementById('modalEditKadus'));
-    modal.show();
-});
+        const modal = new bootstrap.Modal(document.getElementById('modalEditKadus'));
+        modal.show();
+    });
+
+    // Auto-fill & pemberitahuan ketika NIK dipilih pada modal tambah
+    $('#tambahNik').on('change', function() {
+        const selected = $(this).find('option:selected');
+        const hasAkun = selected.data('has-akun');
+        const email = selected.data('email');
+        const noHp = selected.data('nohp');
+
+        if (hasAkun == '1' || hasAkun == 1) {
+            $('#infoAkunAda').removeClass('d-none');
+            if (email) $('#modalTambahKadus input[name="email"]').val(email);
+            if (noHp) $('#modalTambahKadus input[name="no_hp"]').val(noHp);
+        } else {
+            $('#infoAkunAda').addClass('d-none');
+        }
+    });
 
     // Delete Confirmation
     $('.btnDeleteKadus').on('click', function(e) {
@@ -352,6 +378,7 @@ $('#modalTambahKadus').on('hidden.bs.modal', function () {
 
     // 1. Paksa kosongkan semua input (text, email, password, dsb)
     $modal.find('input').val('');
+    $('#infoAkunAda').addClass('d-none');
 
     // 2. Reset Select2 (NIK) ke kondisi awal
     $modal.find('select.select2').val('').trigger('change');

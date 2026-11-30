@@ -7,15 +7,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('master_dusun', function (Blueprint $table) {
-            $table->increments('id_dusun');
-            $table->string('nama_dusun', 100)->unique();
-            $table->string('nik', 16); 
-            $table->string('nama_kasun', 100);
-            $table->foreign('nik')->references('nik')->on('master_penduduks')->onDelete('cascade');
+        if (!Schema::hasTable('master_dusun')) {
+            Schema::create('master_dusun', function (Blueprint $table) {
+                $table->increments('id_dusun');
+                $table->string('nama_dusun', 100)->unique();
+                $table->string('nik', 16); 
+                $table->string('nama_kasun', 100);
+                $table->foreign('nik')->references('nik')->on('master_penduduks')->onDelete('cascade');
 
-            $table->timestamps();
-        });
+                $table->timestamps();
+            });
+        }
     }
 
     public function down(): void

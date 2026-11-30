@@ -38,12 +38,17 @@ $(document).ready(function () {
     $('select[name="status_perkawinan"]').on("change", toggleTanggalKawin);
 
     // ================= TAMBAH DATA =================
+    // Base URL diturunkan dari action awal form (role-aware: /admin/... atau
+    // /sekretarisdesa/...), dicatat sekali saat halaman dimuat.
+    const initialAction = $("#anggotaForm").attr("action") || "";
+    const pendudukBaseUrl = initialAction.replace(/\/masuk$/, "") || "/admin/master_penduduk";
+
     $(document).on("click", "#btnTambahPenduduk", function (e) {
         e.preventDefault();
 
         $("#anggotaForm")[0].reset();
         $("#formMethod").val("POST");
-        $("#anggotaForm").attr("action", "/admin/master_penduduk/masuk");
+        $("#anggotaForm").attr("action", pendudukBaseUrl + "/masuk");
         $("#exampleModalLabel").text("Tambah Anggota Keluarga");
         $('[name="nik"]').prop("readonly", false);
 
@@ -65,7 +70,7 @@ $(document).ready(function () {
         const nik = $btn.attr("data-nik") || $btn.data("nik");
 
         $("#exampleModalLabel").text("Edit Anggota Keluarga");
-        $("#anggotaForm").attr("action", "/admin/master_penduduk/" + nik);
+        $("#anggotaForm").attr("action", pendudukBaseUrl + "/" + nik);
         $("#formMethod").val("PUT");
 
         $('[name="nik"]').val(nik).prop("readonly", true);

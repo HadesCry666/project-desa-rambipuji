@@ -25,5 +25,6 @@ class master_akun extends Authenticatable implements CanResetPassword
         'foto_profil',
         'level',
         'password',
+        'fcm_token',
     ];
 }

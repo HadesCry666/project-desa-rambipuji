@@ -8,7 +8,9 @@ use App\Models\master_surat;
 use App\Models\master_kartukeluarga;
 use App\Models\master_dusun;
 use App\Models\master_pengajuan;
+use App\Services\SuratNumberService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class TambahPengajuanController extends Controller
@@ -18,68 +20,14 @@ class TambahPengajuanController extends Controller
     $datapenduduk = master_penduduk::orderBy('nama_lengkap')->get();
     $datasurat = master_surat::orderBy('nama_surat')->get();
 
-    // Tanggal sekarang
-    $tanggal = Carbon::now();
-
-    $bulan = $tanggal->month;
-    $tahun = $tanggal->year;
-
-    // Konversi bulan ke Romawi
-    $bulanRomawi = [
-        1  => 'I',
-        2  => 'II',
-        3  => 'III',
-        4  => 'IV',
-        5  => 'V',
-        6  => 'VI',
-        7  => 'VII',
-        8  => 'VIII',
-        9  => 'IX',
-        10 => 'X',
-        11 => 'XI',
-        12 => 'XII',
-    ];
-
-    $bulanSekarang = $bulanRomawi[$bulan];
-
     /*
     |--------------------------------------------------------------------------
-    | Cari nomor urut TERBESAR pada bulan & tahun yang sama
+    | Preview nomor registrasi (tampilan saja; nomor resmi dialokasikan
+    | backend secara atomic saat penyimpanan)
     |--------------------------------------------------------------------------
     */
 
-    $nomorUrutTerakhir = master_pengajuan::whereYear('created_at', $tahun)
-        ->whereMonth('created_at', $bulan)
-        ->whereNotNull('no_registrasi')
-        ->selectRaw("
-            MAX(
-                CAST(
-                    SUBSTRING_INDEX(
-                        SUBSTRING_INDEX(no_registrasi, '/', 2),
-                        '/',
-                        -1
-                    ) AS UNSIGNED
-                )
-            ) as nomor
-        ")
-        ->value('nomor') ?? 0;
-
-    // Nomor urut berikutnya
-    $nomorUrut = str_pad(
-        $nomorUrutTerakhir + 1,
-        3,
-        '0',
-        STR_PAD_LEFT
-    );
-
-    /*
-    |--------------------------------------------------------------------------
-    | Nomor registrasi sementara
-    |--------------------------------------------------------------------------
-    */
-
-    $noRegistrasi =
-        "407/{$nomorUrut}/2006.--/{$bulanSekarang}/{$tahun}";
+    $noRegistrasi = SuratNumberService::peekNoRegistrasi('--');
 
     return view(
         'admin.pengajuan_surat.tambah_pengajuan',
@@ -94,20 +42,30 @@ class TambahPengajuanController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'no_registrasi' => 'required|string|max:100',
+            'no_registrasi' => 'nullable|string|max:100',
             'nik'           => 'required|string|exists:master_penduduks,nik',
             'id_surat'      => 'required|string|exists:master_surat,id_surat',
             'keperluan'     => 'nullable|string|max:500',
             'foto'          => 'nullable|array|max:8',
             'foto.*'        => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ], [
-            'no_registrasi.required' => 'Nomor Registrasi Kepala Dusun wajib diisi.',
             'nik.required'           => 'NIK / Nama Penduduk wajib dipilih.',
             'id_surat.required'      => 'Jenis Surat wajib dipilih.',
         ]);
 
+        // Nomor registrasi dialokasikan backend (atomic); nilai dari form
+        // hanya preview dan tidak dipercaya untuk menghindari duplikat.
+        $kodeDusun = SuratNumberService::dusunCodeForWargaNik($request->nik) ?? '--';
+        try {
+            $noRegistrasi = SuratNumberService::allocateNoRegistrasi($kodeDusun);
+        } catch (\Throwable $e) {
+            report($e);
+            $maxNum = SuratNumberService::maxRegistrasi((int) date('Y'), (int) date('n'));
+            $noRegistrasi = SuratNumberService::formatRegistrasi($maxNum + 1, $kodeDusun);
+        }
+
         $data = [
-            'no_registrasi'    => $request->no_registrasi,
+            'no_registrasi'    => $noRegistrasi,
             'nik'              => $request->nik,
             'id_surat'         => $request->id_surat,
             'keterangan_admin' => $request->keperluan,

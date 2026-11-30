@@ -7,6 +7,9 @@ use Illuminate\Http\Request;
 use App\Models\master_pengajuan;
 use App\Models\master_pengaduan;
 use App\Models\View_data_pengajuan;
+use App\Services\SuratApprovalService;
+use App\Services\SuratApprovalException;
+use App\Services\FcmService;
 use Illuminate\Support\Facades\DB;
 
 class SekdesControllerMobile extends Controller
@@ -16,9 +19,10 @@ class SekdesControllerMobile extends Controller
      */
     public function dashboard(Request $request)
     {
-        $menungguCount = master_pengajuan::where('status', 'Disetujui Admin')->count();
-        $selesaiCount  = master_pengajuan::where('status', 'Selesai')->count();
-        $ditolakCount  = master_pengajuan::where('status', 'Ditolak')->count();
+        $menungguCount  = master_pengajuan::where('status', 'Disetujui Admin')->count();
+        $selesaiCount   = master_pengajuan::where('status', 'Selesai')->count();
+        $ditolakCount   = master_pengajuan::where('status', 'Ditolak')->count();
+        $pengaduanCount = master_pengaduan::count();
 
         return response()->json([
             'status' => 'success',
@@ -26,26 +30,96 @@ class SekdesControllerMobile extends Controller
                 'menunggu_persetujuan' => $menungguCount,
                 'selesai'              => $selesaiCount,
                 'ditolak'              => $ditolakCount,
+                'total_pengaduan'      => $pengaduanCount,
             ],
         ]);
     }
 
     /**
-     * Tampilkan daftar Surat Masuk berstatus 'Disetujui Admin' untuk Sekdes di Mobile.
-     * Mengembalikan Data Pemohon, Lampiran, Keterangan Admin, dan Riwayat.
+     * Format URL foto pengajuan agar tidak ada double storage dan valid untuk mobile.
+     */
+    public static function formatFotoUrl($val)
+    {
+        if (!$val || $val === '-' || $val === 'null' || $val === 'default.jpg') {
+            return null;
+        }
+        if (str_starts_with($val, 'http://') || str_starts_with($val, 'https://')) {
+            return preg_replace('#(?<!:)/storage/storage/#', '/storage/', $val);
+        }
+        $clean = ltrim($val, '/');
+        while (str_starts_with($clean, 'storage/storage/')) {
+            $clean = substr($clean, 8);
+        }
+        if (str_starts_with($clean, 'storage/')) {
+            return asset($clean);
+        }
+        return asset('storage/' . $clean);
+    }
+
+    /**
+     * Tampilkan daftar Surat Masuk untuk Sekdes di Mobile.
+     * Mengembalikan status 'Disetujui Admin', 'Disetujui Sekretaris Desa', dan 'Selesai'.
      */
     public function suratmasuk(Request $request)
     {
-        $data = View_data_pengajuan::where('status', 'Disetujui Admin')
-            ->orderBy('id_pengajuan', 'desc')
-            ->get();
+        $query = View_data_pengajuan::query();
 
-        // Transformasi URL foto agar siap dipakai oleh Flutter
-        $data->transform(function ($item) {
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        } else {
+            $query->whereIn('status', ['Disetujui Admin', 'Disetujui Sekretaris Desa', 'Selesai']);
+        }
+
+        $data = $query->orderBy('id_pengajuan', 'desc')->get();
+
+        // Ambil data asli dari master_pengajuan untuk nomor_surat_keluar, no_registrasi, dan file_pdf
+        $ids = $data->pluck('id_pengajuan')->filter()->all();
+        $masterData = DB::table('master_pengajuan')
+            ->whereIn('id_pengajuan', $ids)
+            ->get()
+            ->keyBy('id_pengajuan');
+
+        // Transformasi URL foto dan lampiran file PDF agar siap dipakai oleh Flutter
+        $data->transform(function ($item) use ($masterData) {
+            $master = $masterData->get($item->id_pengajuan);
+            if ($master) {
+                $item->nomor_surat_keluar = $master->nomor_surat_keluar ?? null;
+                $item->no_registrasi       = $master->no_registrasi ?? null;
+                $item->file_pdf           = $master->file_pdf ?? null;
+                $item->keterangan_admin   = $master->keterangan_admin ?? ($item->keterangan_admin ?? null);
+                if (!empty($master->file_pdf) && $master->file_pdf !== '-') {
+                    $item->file_pdf_url   = asset('storage/generatesurat/' . basename($master->file_pdf));
+                } else {
+                    $item->file_pdf_url   = null;
+                }
+            } else {
+                $item->nomor_surat_keluar = null;
+                $item->no_registrasi       = null;
+                $item->file_pdf           = null;
+                $item->file_pdf_url       = null;
+                $item->keterangan_admin   = $item->keterangan_admin ?? null;
+            }
+
+            $fotos = [];
+            $seenHashes = [];
             for ($i = 1; $i <= 8; $i++) {
                 $key = 'foto' . $i;
-                $item->$key = $item->$key ? asset('storage/' . $item->$key) : null;
+                $formatted = self::formatFotoUrl($item->$key);
+                if (!empty($formatted)) {
+                    $localPath = public_path(ltrim(parse_url($formatted, PHP_URL_PATH), '/'));
+                    $hash = file_exists($localPath) ? @md5_file($localPath) : $formatted;
+                    if (!in_array($hash, $seenHashes, true)) {
+                        $seenHashes[] = $hash;
+                        $fotos[] = $formatted;
+                        $item->$key = $formatted;
+                    } else {
+                        $item->$key = null;
+                    }
+                } else {
+                    $item->$key = null;
+                }
             }
+            $item->fotos = $fotos;
             return $item;
         });
 
@@ -61,21 +135,49 @@ class SekdesControllerMobile extends Controller
      */
     public function setuju(Request $request, $id)
     {
-        $pengajuan = master_pengajuan::find($id);
-
-        if (!$pengajuan) {
+        try {
+            SuratApprovalService::withDuplicateRetry(
+                fn() => SuratApprovalService::sekdesSetuju((int) $id)
+            );
+        } catch (SuratApprovalException $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Pengajuan tidak ditemukan.',
-            ], 404);
+                'message' => $e->getMessage(),
+            ], 422);
         }
-
-        $pengajuan->status = 'Disetujui Sekretaris Desa';
-        $pengajuan->save();
 
         return response()->json([
             'status'  => 'success',
             'message' => 'Pengajuan berhasil disetujui oleh Sekretaris Desa dan diteruskan ke Kepala Desa.',
+        ]);
+    }
+
+    /**
+     * Sekdes Setujui beberapa surat sekaligus dari Mobile (all-or-nothing).
+     */
+    public function bulkSetuju(Request $request)
+    {
+        $ids = $request->input('ids', []);
+        if (!is_array($ids)) {
+            $ids = [$ids];
+        }
+
+        try {
+            $result = SuratApprovalService::withDuplicateRetry(
+                fn() => SuratApprovalService::sekdesBulkSetuju($ids)
+            );
+        } catch (SuratApprovalException $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => $e->getMessage(),
+                'failed'  => $e->failures,
+            ], 422);
+        }
+
+        return response()->json([
+            'status'   => 'success',
+            'message'  => count($result['approved']) . ' pengajuan berhasil disetujui.',
+            'approved' => collect($result['approved'])->map(fn($a) => ['id_pengajuan' => $a['id_pengajuan']])->values(),
         ]);
     }
 
@@ -102,6 +204,13 @@ class SekdesControllerMobile extends Controller
         $pengajuan->status = 'Ditolak';
         $pengajuan->keterangan_ditolak = $request->keterangan_ditolak;
         $pengajuan->save();
+
+        FcmService::sendToNik(
+            $pengajuan->nik,
+            'Pengajuan Surat Ditolak',
+            "Pengajuan surat Anda tidak dapat diproses oleh Sekretaris Desa: {$request->keterangan_ditolak}",
+            ['screen' => 'status_ditolak', 'id_pengajuan' => (string)($pengajuan->id_pengajuan ?? $pengajuan->id)]
+        );
 
         return response()->json([
             'status'  => 'success',

@@ -11,18 +11,22 @@
   </form>
 
   <ul class="navbar-nav navbar-right d-flex align-items-center">
+
+    {{-- ================= NOTIFIKASI LONCENG (SEMUA HAK AKSES) ================= --}}
+    @include('partials.notif_bell')
+
+    {{-- ================= PROFIL USER ================= --}}
     <li class="dropdown">
       <a href="#" data-toggle="dropdown" class="nav-link dropdown-toggle nav-link-lg nav-link-user">
         <div class="user-avatar-badge">
           <i class="fas fa-user-shield"></i>
         </div>
-        <div class="d-none d-md-inline-block fw-bold text-dark ms-2">
+        <div class="d-none d-md-inline-block font-weight-bold text-dark ml-2">
           Halo, {{ auth()->user()->name ?? session('nama') ?? 'Admin Desa' }}
         </div>
       </a>
       
-      <div class="dropdown-menu dropdown-menu-right shadow-sm border-0 rounded-4">
-        {{-- <div class="dropdown-title">Administrator</div> --}}
+      <div class="dropdown-menu dropdown-menu-right shadow-sm border-0" style="border-radius: 12px;">
         <a href="{{ url('/') }}" class="dropdown-item has-icon" target="_blank">
           <i class="fas fa-external-link-alt text-info"></i> Lihat Website
         </a>

@@ -11,12 +11,18 @@ class StatusSelesaiControllerMobile extends Controller
     /**
      * Tampilkan daftar pengajuan yang sudah selesai milik user yang sedang login.
      * NIK diambil dari token Sanctum — tidak bisa di-spoof.
-     * 
-     * Fix: status 'Selesai' (kapital) sesuai dengan nilai yang disimpan di database.
+     *
+     * Perbaikan: NIK di-trim dan query menggunakan TRIM() di SQL agar pengajuan
+     * yang dibuat Kadus atas nama warga tetap muncul meski ada perbedaan spasi/format.
      */
     public function index(Request $request)
     {
-        $nik = $request->user()->nik;
+        $nik = trim((string) $request->user()->nik);
+
+        // Fallback: gunakan NIK persis dari master_penduduks untuk toleransi format
+        $nikQuery = DB::table('master_penduduks')
+            ->whereRaw('TRIM(nik) = ?', [$nik])
+            ->value('nik') ?? $nik;
 
         $data = DB::table('master_pengajuan')
             ->join('master_surat', 'master_pengajuan.id_surat', '=', 'master_surat.id_surat')
@@ -24,12 +30,15 @@ class StatusSelesaiControllerMobile extends Controller
                 'master_pengajuan.id_pengajuan',
                 'master_surat.nama_surat',
                 'master_pengajuan.keperluan',
+                'master_pengajuan.keterangan_admin',
                 'master_pengajuan.updated_at',
                 'master_pengajuan.status',
+                'master_pengajuan.no_registrasi',
+                'master_pengajuan.nomor_surat_keluar',
                 'master_pengajuan.file_pdf',
             )
-            ->where('master_pengajuan.nik', $nik)
-            ->where('master_pengajuan.status', 'Selesai') // Fix: huruf kapital sesuai database
+            ->whereRaw('TRIM(master_pengajuan.nik) = ?', [$nikQuery])
+            ->where('master_pengajuan.status', 'Selesai')
             ->orderBy('master_pengajuan.updated_at', 'desc')
             ->get();
 

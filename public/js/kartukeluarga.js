@@ -1,4 +1,9 @@
 $(document).ready(function () {
+    // Base URL diturunkan dari action awal form (role-aware: /admin/...,
+    // /sekretarisdesa/... atau /kepaladesa/...), dicatat sekali saat halaman dimuat.
+    const kkInitialAction = $("#keluargaForm").attr("action") || "";
+    const kkBaseUrl = kkInitialAction.replace(/\/masuk$/, "") || "/admin/master_kartukeluarga";
+
     // ================= DELETE =================
     $(document).on("click", ".btnDeleteKeluarga", function (e) {
         e.preventDefault();
@@ -50,10 +55,13 @@ $(document).ready(function () {
         if (form.length) {
             form[0].reset();
             form.find('input[name="_method"]').remove();
-            form.attr("action", "/admin/master_kartukeluarga/masuk");
+            form.attr("action", kkBaseUrl + "/masuk");
         }
 
         $("#modalKeluargaLabel").text("Tambah Data Kepala Keluarga");
+
+        // Reset pilihan dusun
+        $("#dusun").val("");
 
         // Set nilai default lokasi Rambipuji/Jember
         $("#kode_pos").val("68152");
@@ -73,7 +81,7 @@ $(document).ready(function () {
 
         let form = $("#keluargaForm");
         let no_kk = $btn.attr("data-no_kk") || $btn.data("no_kk");
-        let actionUrl = "/admin/master_kartukeluarga/" + no_kk;
+        let actionUrl = kkBaseUrl + "/" + no_kk;
 
         form.attr("action", actionUrl);
         form.find('input[name="_method"]').remove();
@@ -85,6 +93,7 @@ $(document).ready(function () {
         $("#nik").val($btn.attr("data-nik") || $btn.data("nik") || "");
         $("#nama_lengkap").val($btn.attr("data-nama_lengkap") || $btn.data("nama_lengkap") || "");
         $("#alamat").val($btn.attr("data-alamat") || $btn.data("alamat") || "");
+        $("#dusun").val($btn.attr("data-dusun") || $btn.data("dusun") || "");
         $("#rt").val($btn.attr("data-rt") || $btn.data("rt") || "");
         $("#rw").val($btn.attr("data-rw") || $btn.data("rw") || "");
         $("#kode_pos").val($btn.attr("data-kode_pos") || $btn.data("kode_pos") || "68152");

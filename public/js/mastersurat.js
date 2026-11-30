@@ -3,8 +3,6 @@ $(document).ready(function () {
     // BTN TAMBAH
     // =========================
     $("#btnTambahSurat").on("click", function () {
-        const idSuratBaru = $(this).data("id_surat");
-
         // reset form
         $("#formSurat")[0].reset();
 
@@ -14,13 +12,22 @@ $(document).ready(function () {
         // reset jumlah berkas
         jumlahBerkas = 0;
 
+        // reset template inputs
+        $("#inputJudulSurat").val("");
+        $("#inputKalimatPembuka").val("");
+        $("#inputIsiSurat").val("");
+        $("#inputKalimatPenutup").val("");
+        if ($("#collapseTemplateSurat").hasClass("show")) {
+            bootstrap.Collapse.getInstance($("#collapseTemplateSurat"))?.hide();
+        }
+
         // set form
         $("#formSurat").attr("action", $("#formSurat").data("store-url"));
 
         $("#formMethod").val("POST");
 
-        // isi input
-        $("#inputIdSurat").val(idSuratBaru);
+        // reset input
+        $("#inputKodeSurat").val("");
 
         // title modal
         $("#modalTitle").text("Tambah Surat");
@@ -29,15 +36,29 @@ $(document).ready(function () {
         $("#modalForm").modal("show");
     });
 
+    // Auto-slug dari Nama Surat pada mode Tambah Surat
+    $("#inputNamaSurat").on("input", function () {
+        if ($("#formMethod").val() === "POST") {
+            const val = $(this).val();
+            const slugVal = val.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+            $("#slug").val(slugVal);
+        }
+    });
+
     // =========================
     // BTN EDIT
     // =========================
     $(document).on("click", ".btnEditSurat", function () {
         const action = $(this).data("action");
         const id = $(this).data("id");
+        const kodeSurat = $(this).data("kode_surat") || "";
         const nama = $(this).data("nama");
         const ket = $(this).data("keterangan");
         const slug = $(this).data("slug");
+        const judul = $(this).data("judul") || "";
+        const pembuka = $(this).data("pembuka") || "";
+        const isi = $(this).data("isi") || "";
+        const penutup = $(this).data("penutup") || "";
 
         // reset container berkas
         $("#containerBerkas").html("");
@@ -48,10 +69,19 @@ $(document).ready(function () {
         $("#formMethod").val("PUT");
 
         // isi data
-        $("#inputIdSurat").val(id);
+        $("#inputKodeSurat").val(kodeSurat);
         $("#inputNamaSurat").val(nama);
         $("#inputKetSurat").val(ket);
         $("#slug").val(slug);
+        $("#inputJudulSurat").val(judul);
+        $("#inputKalimatPembuka").val(pembuka);
+        $("#inputIsiSurat").val(isi);
+        $("#inputKalimatPenutup").val(penutup);
+
+        // buka accordion jika salah satu field template terisi
+        if (judul || pembuka || isi || penutup) {
+            new bootstrap.Collapse($("#collapseTemplateSurat"), { toggle: false }).show();
+        }
 
         // =========================
         // LOAD BERKAS
@@ -138,5 +168,16 @@ $(document).ready(function () {
         timeout = setTimeout(function () {
             $("#searchForm").submit();
         }, 500);
+    });
+
+    // =========================
+    // INSERT PLACEHOLDER TAG
+    // =========================
+    $(document).on("click", ".tag-placeholder", function () {
+        const tag = $(this).data("tag");
+        const $target = $("#inputIsiSurat");
+        const curVal = $target.val();
+        $target.val(curVal + (curVal.length && !curVal.endsWith(" ") ? " " : "") + tag + " ");
+        $target.focus();
     });
 });

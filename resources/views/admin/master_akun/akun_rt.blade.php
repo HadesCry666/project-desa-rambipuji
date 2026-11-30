@@ -110,7 +110,7 @@ function showError($field) {
                             @csrf
                             <div class="modal-header">
                                 <h4 class="modal-title" id="modalTitle">Tambah Akun Ketua RT</h4>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                <button type="button" class="btn-close close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                             </div>
                         <div class="modal-body">
                             <input type="hidden" name="id_rtrw" id="id_rtrw" value="{{ $id_rtrw }}">
@@ -167,7 +167,7 @@ function showError($field) {
                                 </div>
 
                                 <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Batal</button>
                                     <button type="submit" class="btn btn-primary" id="submitBtn">Simpan</button>
                                 </div>
                             </form>

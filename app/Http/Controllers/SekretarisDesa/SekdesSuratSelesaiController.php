@@ -12,7 +12,7 @@ class SekdesSuratSelesaiController extends Controller
     {
         $katakunci = $request->katakunci;
 
-        $query = View_data_pengajuan::whereIn('status', ['Selesai', 'Disetujui Sekdes', 'Disetujui Sekretaris Desa']);
+        $query = View_data_pengajuan::whereIn('status', ['Disetujui Sekretaris Desa', 'Selesai']);
 
         if (!empty($katakunci)) {
             $query->where(function ($q) use ($katakunci) {

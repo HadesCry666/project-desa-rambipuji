@@ -125,7 +125,7 @@
         </li>
 
         <li class="{{ Request::is('admin/master_kartukeluarga*') ? 'active' : '' }}">
-          <a class="nav-link" href="{{ url('/admin/master_kartukeluarga') }}"><i class="fas fa-users"></i><span>Master Penduduk</span></a>
+          <a class="nav-link" href="{{ url('/admin/master_kartukeluarga') }}"><i class="fas fa-users"></i><span>Master KK</span></a>
         </li>
 
         <li class="dropdown {{ Request::is('admin/suratmasuk*') || Request::is('admin/suratselesai*') || Request::is('admin/suratditolak*') || Request::is('admin/tambah-pengajuan*') ? 'active' : '' }}">
@@ -169,10 +169,22 @@
 
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
-  /* Mengunci overflow horizontal pada kontainer sidebar */
+  /* Mengunci overflow horizontal pada kontainer sidebar dan menyembunyikan rail nicescroll horizontal */
   .main-sidebar, 
   #sidebar-wrapper {
     overflow-x: hidden !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .nicescroll-rails-hr,
+  [id*="ascrail"][id*="-hr"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    width: 0 !important;
   }
 
   .sidebar-logo-img { height: 42px; width: auto; object-fit: contain; margin-right: 18px !important; }
